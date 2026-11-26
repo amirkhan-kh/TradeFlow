@@ -1,0 +1,99 @@
+- generic [active] [ref=f4e1]:
+  - generic [ref=f4e2]:
+    - complementary [ref=f4e3]:
+      - link "Главная страница TradeFlow" [ref=f4e5] [cursor=pointer]:
+        - /url: /dashboard
+        - generic [ref=f4e10]: TradeFlow
+      - navigation "CRM" [ref=f4e11]:
+        - generic [ref=f4e12]:
+          - paragraph [ref=f4e13]: Основное
+          - list [ref=f4e14]:
+            - listitem [ref=f4e15]:
+              - link "Дашборд" [ref=f4e16] [cursor=pointer]:
+                - /url: /dashboard
+            - listitem [ref=f4e22]:
+              - link "Умные агенты" [ref=f4e23] [cursor=pointer]:
+                - /url: /dashboard/insights
+        - generic [ref=f4e27]:
+          - paragraph [ref=f4e28]: Продажи
+          - list [ref=f4e29]:
+            - listitem [ref=f4e30]:
+              - link "Заказы" [ref=f4e31] [cursor=pointer]:
+                - /url: /dashboard/orders
+            - listitem [ref=f4e37]:
+              - link "Клиенты" [ref=f4e38] [cursor=pointer]:
+                - /url: /dashboard/clients
+            - listitem [ref=f4e43]:
+              - link "Торговая команда" [ref=f4e44] [cursor=pointer]:
+                - /url: /dashboard/agents
+            - listitem [ref=f4e50]:
+              - link "Лиды" [ref=f4e51] [cursor=pointer]:
+                - /url: /dashboard/leads
+        - generic [ref=f4e55]:
+          - paragraph [ref=f4e56]: Склад
+          - list [ref=f4e57]:
+            - listitem [ref=f4e58]:
+              - link "Склады" [ref=f4e59] [cursor=pointer]:
+                - /url: /dashboard/warehouses
+            - listitem [ref=f4e63]:
+              - link "Товары" [ref=f4e64] [cursor=pointer]:
+                - /url: /dashboard/products
+            - listitem [ref=f4e69]:
+              - link "Остатки и движение" [ref=f4e70] [cursor=pointer]:
+                - /url: /dashboard/stock
+            - listitem [ref=f4e81]:
+              - link "Аудит" [ref=f4e82] [cursor=pointer]:
+                - /url: /dashboard/audits
+        - generic [ref=f4e87]:
+          - paragraph [ref=f4e88]: Логистика и финансы
+          - list [ref=f4e89]:
+            - listitem [ref=f4e90]:
+              - link "Доставка" [ref=f4e91] [cursor=pointer]:
+                - /url: /dashboard/deliveries
+            - listitem [ref=f4e97]:
+              - link "Финансы" [ref=f4e98] [cursor=pointer]:
+                - /url: /dashboard/finance
+      - generic [ref=f4e102]:
+        - paragraph [ref=f4e103]: Умные агенты активны
+        - paragraph [ref=f4e107]: "Агентов следят за вашими данными: 5"
+        - link "Смотреть рекомендации" [ref=f4e108] [cursor=pointer]:
+          - /url: /dashboard/insights
+    - banner [ref=f4e109]:
+      - paragraph [ref=f4e110]: понедельник, 23 ноября
+      - generic [ref=f4e111]:
+        - generic [ref=f4e112]:
+          - generic [ref=f4e113]: Язык
+          - combobox "Язык" [ref=f4e115]:
+            - option "O'zbekcha"
+            - option "Ўзбекча"
+            - option "Русский" [selected]
+            - option "English"
+            - option "Кыргызча"
+        - button "Выйти" [ref=f4e116]
+    - main [ref=f4e120]:
+      - generic [ref=f4e121]:
+        - generic [ref=f4e124]:
+          - paragraph [ref=f4e125]: "Платформ: …"
+          - heading "Центр интеграций" [level=1] [ref=f4e128]
+          - paragraph [ref=f4e129]: Подключайте платежи, э-фактуры, маркетплейсы, 1С/ERP, CRM и телефонию в одном месте — данные обмениваются автоматически.
+          - generic [ref=f4e130]:
+            - generic [ref=f4e131]:
+              - paragraph [ref=f4e132]: Подключено
+              - paragraph [ref=f4e135]: "0"
+            - generic [ref=f4e136]:
+              - paragraph [ref=f4e137]: Активные
+              - paragraph [ref=f4e141]: "0"
+            - generic [ref=f4e142]:
+              - paragraph [ref=f4e143]: Ошибка
+              - paragraph [ref=f4e146]: "0"
+            - generic [ref=f4e147]:
+              - paragraph [ref=f4e148]: Сегодня
+              - paragraph [ref=f4e152]: "0"
+        - generic [ref=f4e172]:
+          - generic [ref=f4e173]:
+            - button "Все0" [pressed] [ref=f4e174]
+            - button "Подключено0" [ref=f4e175]
+          - generic [ref=f4e176]:
+            - generic [ref=f4e177]: Поиск платформы…
+            - textbox "Поиск платформы…" [ref=f4e178]
+  - alert [ref=f4e186]

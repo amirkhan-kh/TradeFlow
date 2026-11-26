@@ -1,0 +1,96 @@
+- generic [active] [ref=f9e1]:
+  - generic [ref=f9e2]:
+    - complementary [ref=f9e3]:
+      - link "Главная страница TradeFlow" [ref=f9e5] [cursor=pointer]:
+        - /url: /dashboard
+        - generic [ref=f9e10]: TradeFlow
+      - navigation "CRM" [ref=f9e11]:
+        - generic [ref=f9e12]:
+          - paragraph [ref=f9e13]: Основное
+          - list [ref=f9e14]:
+            - listitem [ref=f9e15]:
+              - link "Дашборд" [ref=f9e16] [cursor=pointer]:
+                - /url: /dashboard
+            - listitem [ref=f9e22]:
+              - link "Умные агенты" [ref=f9e23] [cursor=pointer]:
+                - /url: /dashboard/insights
+        - generic [ref=f9e27]:
+          - paragraph [ref=f9e28]: Продажи
+          - list [ref=f9e29]:
+            - listitem [ref=f9e30]:
+              - link "Заказы" [ref=f9e31] [cursor=pointer]:
+                - /url: /dashboard/orders
+            - listitem [ref=f9e37]:
+              - link "Клиенты" [ref=f9e38] [cursor=pointer]:
+                - /url: /dashboard/clients
+            - listitem [ref=f9e43]:
+              - link "Торговая команда" [ref=f9e44] [cursor=pointer]:
+                - /url: /dashboard/agents
+            - listitem [ref=f9e50]:
+              - link "Лиды" [ref=f9e51] [cursor=pointer]:
+                - /url: /dashboard/leads
+        - generic [ref=f9e55]:
+          - paragraph [ref=f9e56]: Склад
+          - list [ref=f9e57]:
+            - listitem [ref=f9e58]:
+              - link "Склады" [ref=f9e59] [cursor=pointer]:
+                - /url: /dashboard/warehouses
+            - listitem [ref=f9e63]:
+              - link "Товары" [ref=f9e64] [cursor=pointer]:
+                - /url: /dashboard/products
+            - listitem [ref=f9e69]:
+              - link "Остатки и движение" [ref=f9e70] [cursor=pointer]:
+                - /url: /dashboard/stock
+            - listitem [ref=f9e82]:
+              - link "Аудит" [ref=f9e83] [cursor=pointer]:
+                - /url: /dashboard/audits
+        - generic [ref=f9e88]:
+          - paragraph [ref=f9e89]: Логистика и финансы
+          - list [ref=f9e90]:
+            - listitem [ref=f9e91]:
+              - link "Доставка" [ref=f9e92] [cursor=pointer]:
+                - /url: /dashboard/deliveries
+            - listitem [ref=f9e98]:
+              - link "Финансы" [ref=f9e99] [cursor=pointer]:
+                - /url: /dashboard/finance
+      - generic [ref=f9e103]:
+        - paragraph [ref=f9e104]: Умные агенты активны
+        - paragraph [ref=f9e108]: "Агентов следят за вашими данными: 5"
+        - link "Смотреть рекомендации" [ref=f9e109] [cursor=pointer]:
+          - /url: /dashboard/insights
+    - banner [ref=f9e110]:
+      - paragraph [ref=f9e111]: понедельник, 23 ноября
+      - generic [ref=f9e112]:
+        - generic [ref=f9e113]:
+          - generic [ref=f9e114]: Язык
+          - combobox "Язык" [ref=f9e116]:
+            - option "O'zbekcha"
+            - option "Ўзбекча"
+            - option "Русский" [selected]
+            - option "English"
+            - option "Кыргызча"
+        - button "Выйти" [ref=f9e117]
+    - main [ref=f9e121]:
+      - generic [ref=f9e122]:
+        - generic [ref=f9e123]:
+          - generic [ref=f9e124]:
+            - heading "Остатки и движение" [level=1] [ref=f9e125]
+            - paragraph [ref=f9e126]: Свободный остаток = всего − зарезервировано под заказы
+          - generic [ref=f9e127]:
+            - button "Приход" [ref=f9e128]
+            - button "Расход" [ref=f9e132]
+            - button "Перемещение" [ref=f9e136]
+        - generic [ref=f9e140]:
+          - generic [ref=f9e141]:
+            - generic [ref=f9e142]:
+              - button "Остатки" [pressed] [ref=f9e143]
+              - button "История движений" [ref=f9e144]
+            - combobox "Склад" [ref=f9e147]
+            - generic [ref=f9e148]:
+              - checkbox "Только низкий остаток" [ref=f9e149]
+              - text: Только низкий остаток
+            - generic [ref=f9e151]:
+              - generic [ref=f9e152]: Товар или SKU…
+              - textbox "Товар или SKU…" [ref=f9e153]
+          - status [ref=f9e154]: Загрузка…
+  - alert [ref=f9e157]

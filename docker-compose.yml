@@ -1,0 +1,65 @@
+# Local stack. E2E tests run on their own copy so they never write into this database:
+#   WEB_PORT=3101 API_PORT=4101 docker compose -p tradeflow-e2e up -d --build   (see docs/TESTING.md)
+name: tradeflow
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: tradeflow
+      POSTGRES_PASSWORD: tradeflow
+      POSTGRES_DB: tradeflow
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tradeflow"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgres://tradeflow:tradeflow@db:5432/tradeflow
+      JWT_SECRET: ${JWT_SECRET:-local-dev-secret-change-before-production}
+      CORS_ORIGIN: http://localhost:${WEB_PORT:-3001}
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: admin123
+      SEED_DEMO: "true"
+      # Free cloud LLM (no laptop RAM): https://aistudio.google.com/apikey → GEMINI_API_KEY
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+      LLM_MODEL: ${LLM_MODEL:-gemini-flash-lite-latest}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MOCK: ${LLM_MOCK:-false}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${API_PORT:-4000}:4000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4000/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      # first start seeds a year of history before the API listens
+      start_period: 600s
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        API_INTERNAL_URL: http://backend:4000
+    environment:
+      DEMO_LOGIN: admin/admin123
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-3001}:3000"
+
+volumes:
+  db_data:

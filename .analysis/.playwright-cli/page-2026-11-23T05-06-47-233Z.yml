@@ -1,0 +1,95 @@
+- generic [active] [ref=f3e1]:
+  - generic [ref=f3e2]:
+    - complementary [ref=f3e3]:
+      - link "Главная страница TradeFlow" [ref=f3e5] [cursor=pointer]:
+        - /url: /dashboard
+        - generic [ref=f3e10]: TradeFlow
+      - navigation "CRM" [ref=f3e11]:
+        - generic [ref=f3e12]:
+          - paragraph [ref=f3e13]: Основное
+          - list [ref=f3e14]:
+            - listitem [ref=f3e15]:
+              - link "Дашборд" [ref=f3e16] [cursor=pointer]:
+                - /url: /dashboard
+            - listitem [ref=f3e22]:
+              - link "Умные агенты" [ref=f3e23] [cursor=pointer]:
+                - /url: /dashboard/insights
+        - generic [ref=f3e28]:
+          - paragraph [ref=f3e29]: Продажи
+          - list [ref=f3e30]:
+            - listitem [ref=f3e31]:
+              - link "Заказы" [ref=f3e32] [cursor=pointer]:
+                - /url: /dashboard/orders
+            - listitem [ref=f3e38]:
+              - link "Клиенты" [ref=f3e39] [cursor=pointer]:
+                - /url: /dashboard/clients
+            - listitem [ref=f3e44]:
+              - link "Торговая команда" [ref=f3e45] [cursor=pointer]:
+                - /url: /dashboard/agents
+            - listitem [ref=f3e51]:
+              - link "Лиды" [ref=f3e52] [cursor=pointer]:
+                - /url: /dashboard/leads
+        - generic [ref=f3e56]:
+          - paragraph [ref=f3e57]: Склад
+          - list [ref=f3e58]:
+            - listitem [ref=f3e59]:
+              - link "Склады" [ref=f3e60] [cursor=pointer]:
+                - /url: /dashboard/warehouses
+            - listitem [ref=f3e64]:
+              - link "Товары" [ref=f3e65] [cursor=pointer]:
+                - /url: /dashboard/products
+            - listitem [ref=f3e70]:
+              - link "Остатки и движение" [ref=f3e71] [cursor=pointer]:
+                - /url: /dashboard/stock
+            - listitem [ref=f3e82]:
+              - link "Аудит" [ref=f3e83] [cursor=pointer]:
+                - /url: /dashboard/audits
+        - generic [ref=f3e88]:
+          - paragraph [ref=f3e89]: Логистика и финансы
+          - list [ref=f3e90]:
+            - listitem [ref=f3e91]:
+              - link "Доставка" [ref=f3e92] [cursor=pointer]:
+                - /url: /dashboard/deliveries
+            - listitem [ref=f3e98]:
+              - link "Финансы" [ref=f3e99] [cursor=pointer]:
+                - /url: /dashboard/finance
+      - generic [ref=f3e103]:
+        - paragraph [ref=f3e104]: Умные агенты активны
+        - paragraph [ref=f3e108]: "Агентов следят за вашими данными: 5"
+        - link "Смотреть рекомендации" [ref=f3e109] [cursor=pointer]:
+          - /url: /dashboard/insights
+    - banner [ref=f3e110]:
+      - paragraph [ref=f3e111]: понедельник, 23 ноября
+      - generic [ref=f3e112]:
+        - generic [ref=f3e113]:
+          - generic [ref=f3e114]: Язык
+          - combobox "Язык" [ref=f3e116]:
+            - option "O'zbekcha"
+            - option "Ўзбекча"
+            - option "Русский" [selected]
+            - option "English"
+            - option "Кыргызча"
+        - button "Выйти" [ref=f3e117]
+    - main [ref=f3e121]:
+      - generic [ref=f3e122]:
+        - generic [ref=f3e123]:
+          - generic [ref=f3e124]:
+            - heading "Умные агенты" [level=1] [ref=f3e125]
+            - paragraph [ref=f3e126]: Автоматические аналитики постоянно следят за складом, финансами, аудитом, продажами и логистикой
+          - generic [ref=f3e127]:
+            - button "Обновить анализ" [disabled]
+        - generic [ref=f3e128]:
+          - generic [ref=f3e129]:
+            - paragraph [ref=f3e130]: Прогноз выручки на следующий месяц
+            - paragraph [ref=f3e131]: …
+            - paragraph
+          - generic [ref=f3e132]:
+            - paragraph [ref=f3e133]: Важные сигналы
+            - paragraph [ref=f3e134]: …
+          - generic [ref=f3e136]:
+            - paragraph [ref=f3e137]: Средние сигналы
+            - paragraph [ref=f3e138]: …
+          - generic [ref=f3e140]:
+            - paragraph [ref=f3e141]: Информационные сигналы
+            - paragraph [ref=f3e142]: …
+  - alert [ref=f3e149]

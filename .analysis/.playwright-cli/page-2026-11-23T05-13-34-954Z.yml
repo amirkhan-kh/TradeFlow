@@ -1,0 +1,106 @@
+- generic [active] [ref=f8e1]:
+  - generic [ref=f8e2]:
+    - complementary [ref=f8e3]:
+      - link "Главная страница TradeFlow" [ref=f8e5] [cursor=pointer]:
+        - /url: /dashboard
+        - generic [ref=f8e10]: TradeFlow
+      - navigation "CRM" [ref=f8e11]:
+        - generic [ref=f8e12]:
+          - paragraph [ref=f8e13]: Основное
+          - list [ref=f8e14]:
+            - listitem [ref=f8e15]:
+              - link "Дашборд" [ref=f8e16] [cursor=pointer]:
+                - /url: /dashboard
+            - listitem [ref=f8e22]:
+              - link "Умные агенты" [ref=f8e23] [cursor=pointer]:
+                - /url: /dashboard/insights
+        - generic [ref=f8e27]:
+          - paragraph [ref=f8e28]: Продажи
+          - list [ref=f8e29]:
+            - listitem [ref=f8e30]:
+              - link "Заказы" [ref=f8e31] [cursor=pointer]:
+                - /url: /dashboard/orders
+            - listitem [ref=f8e37]:
+              - link "Клиенты" [ref=f8e38] [cursor=pointer]:
+                - /url: /dashboard/clients
+            - listitem [ref=f8e43]:
+              - link "Торговая команда" [ref=f8e44] [cursor=pointer]:
+                - /url: /dashboard/agents
+            - listitem [ref=f8e50]:
+              - link "Лиды" [ref=f8e51] [cursor=pointer]:
+                - /url: /dashboard/leads
+        - generic [ref=f8e55]:
+          - paragraph [ref=f8e56]: Склад
+          - list [ref=f8e57]:
+            - listitem [ref=f8e58]:
+              - link "Склады" [ref=f8e59] [cursor=pointer]:
+                - /url: /dashboard/warehouses
+            - listitem [ref=f8e63]:
+              - link "Товары" [ref=f8e64] [cursor=pointer]:
+                - /url: /dashboard/products
+            - listitem [ref=f8e69]:
+              - link "Остатки и движение" [ref=f8e70] [cursor=pointer]:
+                - /url: /dashboard/stock
+            - listitem [ref=f8e81]:
+              - link "Аудит" [ref=f8e82] [cursor=pointer]:
+                - /url: /dashboard/audits
+        - generic [ref=f8e87]:
+          - paragraph [ref=f8e88]: Логистика и финансы
+          - list [ref=f8e89]:
+            - listitem [ref=f8e90]:
+              - link "Доставка" [ref=f8e91] [cursor=pointer]:
+                - /url: /dashboard/deliveries
+            - listitem [ref=f8e98]:
+              - link "Финансы" [ref=f8e99] [cursor=pointer]:
+                - /url: /dashboard/finance
+      - generic [ref=f8e103]:
+        - paragraph [ref=f8e104]: Умные агенты активны
+        - paragraph [ref=f8e108]: "Агентов следят за вашими данными: 5"
+        - link "Смотреть рекомендации" [ref=f8e109] [cursor=pointer]:
+          - /url: /dashboard/insights
+    - banner [ref=f8e110]:
+      - paragraph [ref=f8e111]: понедельник, 23 ноября
+      - generic [ref=f8e112]:
+        - generic [ref=f8e113]:
+          - generic [ref=f8e114]: Язык
+          - combobox "Язык" [ref=f8e116]:
+            - option "O'zbekcha"
+            - option "Ўзбекча"
+            - option "Русский" [selected]
+            - option "English"
+            - option "Кыргызча"
+        - button "Выйти" [ref=f8e117]
+    - main [ref=f8e121]:
+      - generic [ref=f8e122]:
+        - generic [ref=f8e124]:
+          - heading "Доставка" [level=1] [ref=f8e125]
+          - paragraph [ref=f8e126]: Курьеры, статус маршрутов и доля доставок вовремя
+        - generic [ref=f8e127]:
+          - generic [ref=f8e128]:
+            - paragraph [ref=f8e130]: Ожидает
+            - paragraph [ref=f8e135]: …
+          - generic [ref=f8e136]:
+            - paragraph [ref=f8e138]: В пути
+            - paragraph [ref=f8e144]: …
+          - generic [ref=f8e145]:
+            - paragraph [ref=f8e147]: Доставлено сегодня
+            - paragraph [ref=f8e152]: …
+          - generic [ref=f8e153]:
+            - paragraph [ref=f8e155]: Неудачно
+            - paragraph [ref=f8e159]: …
+          - generic [ref=f8e160]:
+            - paragraph [ref=f8e162]: Вовремя
+            - paragraph [ref=f8e167]: …
+        - generic [ref=f8e168]:
+          - generic [ref=f8e169]:
+            - generic [ref=f8e170]:
+              - button "Все" [pressed] [ref=f8e171]
+              - button "Ожидает" [ref=f8e172]
+              - button "В пути" [ref=f8e173]
+              - button "Доставлен" [ref=f8e174]
+              - button "Неудачно" [ref=f8e175]
+            - generic [ref=f8e176]:
+              - generic [ref=f8e177]: Заказ, клиент, регион…
+              - textbox "Заказ, клиент, регион…" [ref=f8e178]
+          - status [ref=f8e179]: Загрузка…
+  - alert [ref=f8e182]

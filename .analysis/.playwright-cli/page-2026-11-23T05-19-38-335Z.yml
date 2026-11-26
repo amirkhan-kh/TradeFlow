@@ -1,0 +1,114 @@
+- generic [active] [ref=f2e1]:
+  - generic [ref=f2e2]:
+    - complementary [ref=f2e3]:
+      - link "Главная страница TradeFlow" [ref=f2e5] [cursor=pointer]:
+        - /url: /dashboard
+        - generic [ref=f2e10]: TradeFlow
+      - navigation "CRM" [ref=f2e11]:
+        - generic [ref=f2e12]:
+          - paragraph [ref=f2e13]: Основное
+          - list [ref=f2e14]:
+            - listitem [ref=f2e15]:
+              - link "Дашборд" [ref=f2e16] [cursor=pointer]:
+                - /url: /dashboard
+            - listitem [ref=f2e22]:
+              - link "Умные агенты" [ref=f2e23] [cursor=pointer]:
+                - /url: /dashboard/insights
+        - generic [ref=f2e27]:
+          - paragraph [ref=f2e28]: Продажи
+          - list [ref=f2e29]:
+            - listitem [ref=f2e30]:
+              - link "Заказы" [ref=f2e31] [cursor=pointer]:
+                - /url: /dashboard/orders
+            - listitem [ref=f2e37]:
+              - link "Клиенты" [ref=f2e38] [cursor=pointer]:
+                - /url: /dashboard/clients
+            - listitem [ref=f2e43]:
+              - link "Торговая команда" [ref=f2e44] [cursor=pointer]:
+                - /url: /dashboard/agents
+            - listitem [ref=f2e50]:
+              - link "Лиды" [ref=f2e51] [cursor=pointer]:
+                - /url: /dashboard/leads
+        - generic [ref=f2e55]:
+          - paragraph [ref=f2e56]: Склад
+          - list [ref=f2e57]:
+            - listitem [ref=f2e58]:
+              - link "Склады" [ref=f2e59] [cursor=pointer]:
+                - /url: /dashboard/warehouses
+            - listitem [ref=f2e63]:
+              - link "Товары" [ref=f2e64] [cursor=pointer]:
+                - /url: /dashboard/products
+            - listitem [ref=f2e69]:
+              - link "Остатки и движение" [ref=f2e70] [cursor=pointer]:
+                - /url: /dashboard/stock
+            - listitem [ref=f2e81]:
+              - link "Аудит" [ref=f2e82] [cursor=pointer]:
+                - /url: /dashboard/audits
+        - generic [ref=f2e87]:
+          - paragraph [ref=f2e88]: Логистика и финансы
+          - list [ref=f2e89]:
+            - listitem [ref=f2e90]:
+              - link "Доставка" [ref=f2e91] [cursor=pointer]:
+                - /url: /dashboard/deliveries
+            - listitem [ref=f2e97]:
+              - link "Финансы" [ref=f2e98] [cursor=pointer]:
+                - /url: /dashboard/finance
+      - generic [ref=f2e102]:
+        - paragraph [ref=f2e103]: Умные агенты активны
+        - paragraph [ref=f2e107]: "Агентов следят за вашими данными: 5"
+        - link "Смотреть рекомендации" [ref=f2e108] [cursor=pointer]:
+          - /url: /dashboard/insights
+    - banner [ref=f2e109]:
+      - paragraph [ref=f2e110]: понедельник, 23 ноября
+      - generic [ref=f2e111]:
+        - generic [ref=f2e112]:
+          - generic [ref=f2e113]: Язык
+          - combobox "Язык" [ref=f2e115]:
+            - option "O'zbekcha"
+            - option "Ўзбекча"
+            - option "Русский" [selected]
+            - option "English"
+            - option "Кыргызча"
+        - button "Выйти" [ref=f2e116]
+    - main [ref=f2e120]:
+      - generic [ref=f2e121]:
+        - generic [ref=f2e122]:
+          - generic [ref=f2e123]:
+            - heading "Сотрудники и роли" [level=1] [ref=f2e124]
+            - paragraph [ref=f2e125]: Создавайте кабинеты, назначайте роли, сбрасывайте пароли и контролируйте входы
+          - button "Новый сотрудник" [ref=f2e127]
+        - generic [ref=f2e131]:
+          - generic [ref=f2e132]:
+            - paragraph [ref=f2e134]: Всего сотрудников
+            - paragraph [ref=f2e141]: …
+          - generic [ref=f2e142]:
+            - paragraph [ref=f2e144]: Активные
+            - paragraph [ref=f2e150]: …
+          - generic [ref=f2e151]:
+            - paragraph [ref=f2e153]: Заблокирован
+            - paragraph [ref=f2e160]: …
+          - generic [ref=f2e161]:
+            - paragraph [ref=f2e163]: Входили за 24 часа
+            - paragraph [ref=f2e169]: …
+        - tablist "Разделы" [ref=f2e170]:
+          - tab "Сотрудники" [selected] [ref=f2e171]
+          - tab "Роли и права" [ref=f2e177]
+        - generic [ref=f2e181]:
+          - generic [ref=f2e182]:
+            - generic [ref=f2e183]:
+              - button "Все0" [pressed] [ref=f2e184]
+              - button "Администратор" [ref=f2e185]
+              - button "Менеджер" [ref=f2e186]
+              - button "Торговый агент" [ref=f2e187]
+              - button "Курьер" [ref=f2e188]
+              - button "Аудитор" [ref=f2e189]
+            - generic [ref=f2e190]:
+              - combobox "Статус" [ref=f2e192]:
+                - option "Любой статус" [selected]
+                - option "Активные"
+                - option "Заблокирован"
+              - generic [ref=f2e193]:
+                - generic [ref=f2e194]: Имя, логин, телефон…
+                - textbox "Имя, логин, телефон…" [ref=f2e195]
+          - status [ref=f2e196]: Загрузка…
+  - alert [ref=f2e199]

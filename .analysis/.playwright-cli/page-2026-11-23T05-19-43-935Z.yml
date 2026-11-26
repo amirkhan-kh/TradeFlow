@@ -1,0 +1,89 @@
+- generic [active] [ref=f3e1]:
+  - generic [ref=f3e2]:
+    - complementary [ref=f3e3]:
+      - link "Главная страница TradeFlow" [ref=f3e5] [cursor=pointer]:
+        - /url: /dashboard
+        - generic [ref=f3e10]: TradeFlow
+      - navigation "CRM" [ref=f3e11]:
+        - generic [ref=f3e12]:
+          - paragraph [ref=f3e13]: Основное
+          - list [ref=f3e14]:
+            - listitem [ref=f3e15]:
+              - link "Дашборд" [ref=f3e16] [cursor=pointer]:
+                - /url: /dashboard
+            - listitem [ref=f3e22]:
+              - link "Умные агенты" [ref=f3e23] [cursor=pointer]:
+                - /url: /dashboard/insights
+        - generic [ref=f3e27]:
+          - paragraph [ref=f3e28]: Продажи
+          - list [ref=f3e29]:
+            - listitem [ref=f3e30]:
+              - link "Заказы" [ref=f3e31] [cursor=pointer]:
+                - /url: /dashboard/orders
+            - listitem [ref=f3e37]:
+              - link "Клиенты" [ref=f3e38] [cursor=pointer]:
+                - /url: /dashboard/clients
+            - listitem [ref=f3e43]:
+              - link "Торговая команда" [ref=f3e44] [cursor=pointer]:
+                - /url: /dashboard/agents
+            - listitem [ref=f3e50]:
+              - link "Лиды" [ref=f3e51] [cursor=pointer]:
+                - /url: /dashboard/leads
+        - generic [ref=f3e55]:
+          - paragraph [ref=f3e56]: Склад
+          - list [ref=f3e57]:
+            - listitem [ref=f3e58]:
+              - link "Склады" [ref=f3e59] [cursor=pointer]:
+                - /url: /dashboard/warehouses
+            - listitem [ref=f3e63]:
+              - link "Товары" [ref=f3e64] [cursor=pointer]:
+                - /url: /dashboard/products
+            - listitem [ref=f3e69]:
+              - link "Остатки и движение" [ref=f3e70] [cursor=pointer]:
+                - /url: /dashboard/stock
+            - listitem [ref=f3e81]:
+              - link "Аудит" [ref=f3e82] [cursor=pointer]:
+                - /url: /dashboard/audits
+        - generic [ref=f3e87]:
+          - paragraph [ref=f3e88]: Логистика и финансы
+          - list [ref=f3e89]:
+            - listitem [ref=f3e90]:
+              - link "Доставка" [ref=f3e91] [cursor=pointer]:
+                - /url: /dashboard/deliveries
+            - listitem [ref=f3e97]:
+              - link "Финансы" [ref=f3e98] [cursor=pointer]:
+                - /url: /dashboard/finance
+      - generic [ref=f3e102]:
+        - paragraph [ref=f3e103]: Умные агенты активны
+        - paragraph [ref=f3e107]: "Агентов следят за вашими данными: 5"
+        - link "Смотреть рекомендации" [ref=f3e108] [cursor=pointer]:
+          - /url: /dashboard/insights
+    - banner [ref=f3e109]:
+      - paragraph [ref=f3e110]: понедельник, 23 ноября
+      - generic [ref=f3e111]:
+        - generic [ref=f3e112]:
+          - generic [ref=f3e113]: Язык
+          - combobox "Язык" [ref=f3e115]:
+            - option "O'zbekcha"
+            - option "Ўзбекча"
+            - option "Русский" [selected]
+            - option "English"
+            - option "Кыргызча"
+        - button "Выйти" [ref=f3e116]
+    - main [ref=f3e120]:
+      - generic [ref=f3e121]:
+        - generic [ref=f3e123]:
+          - heading "Журнал действий" [level=1] [ref=f3e124]
+          - paragraph [ref=f3e125]: Кто, когда и откуда входил и что менял по сотрудникам
+        - generic [ref=f3e126]:
+          - generic [ref=f3e127]:
+            - generic [ref=f3e128]:
+              - button "Все" [pressed] [ref=f3e129]
+              - button "Входы" [ref=f3e130]
+              - button "Управление сотрудниками" [ref=f3e131]
+              - button "Изменения профиля" [ref=f3e132]
+            - generic [ref=f3e133]:
+              - generic [ref=f3e134]: Сотрудник или IP…
+              - textbox "Сотрудник или IP…" [ref=f3e135]
+          - status [ref=f3e136]: Загрузка…
+  - alert [ref=f3e139]

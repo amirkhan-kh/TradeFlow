@@ -1,0 +1,93 @@
+- generic [active] [ref=f5e1]:
+  - generic [ref=f5e2]:
+    - complementary [ref=f5e3]:
+      - link "Главная страница TradeFlow" [ref=f5e5] [cursor=pointer]:
+        - /url: /dashboard
+        - generic [ref=f5e10]: TradeFlow
+      - navigation "CRM" [ref=f5e11]:
+        - generic [ref=f5e12]:
+          - paragraph [ref=f5e13]: Основное
+          - list [ref=f5e14]:
+            - listitem [ref=f5e15]:
+              - link "Дашборд" [ref=f5e16] [cursor=pointer]:
+                - /url: /dashboard
+            - listitem [ref=f5e22]:
+              - link "Умные агенты" [ref=f5e23] [cursor=pointer]:
+                - /url: /dashboard/insights
+        - generic [ref=f5e27]:
+          - paragraph [ref=f5e28]: Продажи
+          - list [ref=f5e29]:
+            - listitem [ref=f5e30]:
+              - link "Заказы" [ref=f5e31] [cursor=pointer]:
+                - /url: /dashboard/orders
+            - listitem [ref=f5e38]:
+              - link "Клиенты" [ref=f5e39] [cursor=pointer]:
+                - /url: /dashboard/clients
+            - listitem [ref=f5e44]:
+              - link "Торговая команда" [ref=f5e45] [cursor=pointer]:
+                - /url: /dashboard/agents
+            - listitem [ref=f5e51]:
+              - link "Лиды" [ref=f5e52] [cursor=pointer]:
+                - /url: /dashboard/leads
+        - generic [ref=f5e56]:
+          - paragraph [ref=f5e57]: Склад
+          - list [ref=f5e58]:
+            - listitem [ref=f5e59]:
+              - link "Склады" [ref=f5e60] [cursor=pointer]:
+                - /url: /dashboard/warehouses
+            - listitem [ref=f5e64]:
+              - link "Товары" [ref=f5e65] [cursor=pointer]:
+                - /url: /dashboard/products
+            - listitem [ref=f5e70]:
+              - link "Остатки и движение" [ref=f5e71] [cursor=pointer]:
+                - /url: /dashboard/stock
+            - listitem [ref=f5e82]:
+              - link "Аудит" [ref=f5e83] [cursor=pointer]:
+                - /url: /dashboard/audits
+        - generic [ref=f5e88]:
+          - paragraph [ref=f5e89]: Логистика и финансы
+          - list [ref=f5e90]:
+            - listitem [ref=f5e91]:
+              - link "Доставка" [ref=f5e92] [cursor=pointer]:
+                - /url: /dashboard/deliveries
+            - listitem [ref=f5e98]:
+              - link "Финансы" [ref=f5e99] [cursor=pointer]:
+                - /url: /dashboard/finance
+      - generic [ref=f5e103]:
+        - paragraph [ref=f5e104]: Умные агенты активны
+        - paragraph [ref=f5e108]: "Агентов следят за вашими данными: 5"
+        - link "Смотреть рекомендации" [ref=f5e109] [cursor=pointer]:
+          - /url: /dashboard/insights
+    - banner [ref=f5e110]:
+      - paragraph [ref=f5e111]: понедельник, 23 ноября
+      - generic [ref=f5e112]:
+        - generic [ref=f5e113]:
+          - generic [ref=f5e114]: Язык
+          - combobox "Язык" [ref=f5e116]:
+            - option "O'zbekcha"
+            - option "Ўзбекча"
+            - option "Русский" [selected]
+            - option "English"
+            - option "Кыргызча"
+        - button "Выйти" [ref=f5e117]
+    - main [ref=f5e121]:
+      - generic [ref=f5e122]:
+        - generic [ref=f5e123]:
+          - generic [ref=f5e124]:
+            - heading "Заказы" [level=1] [ref=f5e125]
+            - paragraph [ref=f5e126]: Заказ → подтверждение (остаток резервируется) → отгрузка → доставка
+          - button "Новый заказ" [ref=f5e128]
+        - generic [ref=f5e130]:
+          - generic [ref=f5e131]:
+            - generic [ref=f5e132]:
+              - button "Все" [pressed] [ref=f5e133]
+              - button "Новый" [ref=f5e134]
+              - button "Подтверждён" [ref=f5e135]
+              - button "Отгружен" [ref=f5e136]
+              - button "Доставлен" [ref=f5e137]
+              - button "Отменённые" [ref=f5e138]
+            - generic [ref=f5e139]:
+              - generic [ref=f5e140]: Номер или клиент…
+              - textbox "Номер или клиент…" [ref=f5e141]
+          - status [ref=f5e142]: Загрузка…
+  - alert [ref=f5e145]

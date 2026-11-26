@@ -1,0 +1,108 @@
+- generic [active] [ref=f7e1]:
+  - generic [ref=f7e2]:
+    - complementary [ref=f7e3]:
+      - link "Главная страница TradeFlow" [ref=f7e5] [cursor=pointer]:
+        - /url: /dashboard
+        - generic [ref=f7e10]: TradeFlow
+      - navigation "CRM" [ref=f7e11]:
+        - generic [ref=f7e12]:
+          - paragraph [ref=f7e13]: Основное
+          - list [ref=f7e14]:
+            - listitem [ref=f7e15]:
+              - link "Дашборд" [ref=f7e16] [cursor=pointer]:
+                - /url: /dashboard
+            - listitem [ref=f7e22]:
+              - link "Умные агенты" [ref=f7e23] [cursor=pointer]:
+                - /url: /dashboard/insights
+        - generic [ref=f7e27]:
+          - paragraph [ref=f7e28]: Продажи
+          - list [ref=f7e29]:
+            - listitem [ref=f7e30]:
+              - link "Заказы" [ref=f7e31] [cursor=pointer]:
+                - /url: /dashboard/orders
+            - listitem [ref=f7e37]:
+              - link "Клиенты" [ref=f7e38] [cursor=pointer]:
+                - /url: /dashboard/clients
+            - listitem [ref=f7e43]:
+              - link "Торговая команда" [ref=f7e44] [cursor=pointer]:
+                - /url: /dashboard/agents
+            - listitem [ref=f7e50]:
+              - link "Лиды" [ref=f7e51] [cursor=pointer]:
+                - /url: /dashboard/leads
+        - generic [ref=f7e55]:
+          - paragraph [ref=f7e56]: Склад
+          - list [ref=f7e57]:
+            - listitem [ref=f7e58]:
+              - link "Склады" [ref=f7e59] [cursor=pointer]:
+                - /url: /dashboard/warehouses
+            - listitem [ref=f7e63]:
+              - link "Товары" [ref=f7e64] [cursor=pointer]:
+                - /url: /dashboard/products
+            - listitem [ref=f7e69]:
+              - link "Остатки и движение" [ref=f7e70] [cursor=pointer]:
+                - /url: /dashboard/stock
+            - listitem [ref=f7e81]:
+              - link "Аудит" [ref=f7e82] [cursor=pointer]:
+                - /url: /dashboard/audits
+        - generic [ref=f7e87]:
+          - paragraph [ref=f7e88]: Логистика и финансы
+          - list [ref=f7e89]:
+            - listitem [ref=f7e90]:
+              - link "Доставка" [ref=f7e91] [cursor=pointer]:
+                - /url: /dashboard/deliveries
+            - listitem [ref=f7e97]:
+              - link "Финансы" [ref=f7e98] [cursor=pointer]:
+                - /url: /dashboard/finance
+      - generic [ref=f7e103]:
+        - paragraph [ref=f7e104]: Умные агенты активны
+        - paragraph [ref=f7e108]: "Агентов следят за вашими данными: 5"
+        - link "Смотреть рекомендации" [ref=f7e109] [cursor=pointer]:
+          - /url: /dashboard/insights
+    - banner [ref=f7e110]:
+      - paragraph [ref=f7e111]: понедельник, 23 ноября
+      - generic [ref=f7e112]:
+        - generic [ref=f7e113]:
+          - generic [ref=f7e114]: Язык
+          - combobox "Язык" [ref=f7e116]:
+            - option "O'zbekcha"
+            - option "Ўзбекча"
+            - option "Русский" [selected]
+            - option "English"
+            - option "Кыргызча"
+        - button "Выйти" [ref=f7e117]
+    - main [ref=f7e121]:
+      - generic [ref=f7e122]:
+        - generic [ref=f7e123]:
+          - generic [ref=f7e124]:
+            - heading "Финансы" [level=1] [ref=f7e125]
+            - paragraph [ref=f7e126]: Оплаты, касса и контроль дебиторки
+          - button "Принять оплату" [ref=f7e128]
+        - generic [ref=f7e130]:
+          - generic [ref=f7e131]:
+            - paragraph [ref=f7e133]: Собрано сегодня
+            - paragraph [ref=f7e138]: …
+          - generic [ref=f7e139]:
+            - paragraph [ref=f7e141]: Собрано за месяц
+            - paragraph [ref=f7e146]: …
+          - generic [ref=f7e147]:
+            - paragraph [ref=f7e149]: Общая дебиторка
+            - paragraph [ref=f7e157]: …
+          - generic [ref=f7e158]:
+            - paragraph [ref=f7e160]: Сверх лимита
+            - paragraph [ref=f7e164]: …
+            - link "список →" [ref=f7e166] [cursor=pointer]:
+              - /url: /dashboard/clients?status=overlimit
+        - generic [ref=f7e167]:
+          - generic [ref=f7e168]:
+            - generic [ref=f7e169]:
+              - button "Все" [pressed] [ref=f7e170]
+              - button "Наличные" [ref=f7e171]
+              - button "Карта" [ref=f7e172]
+              - button "Банковский перевод" [ref=f7e173]
+              - button "Payme" [ref=f7e174]
+              - button "Click" [ref=f7e175]
+            - generic [ref=f7e176]:
+              - generic [ref=f7e177]: По клиенту…
+              - textbox "По клиенту…" [ref=f7e178]
+          - status [ref=f7e179]: Загрузка…
+  - alert [ref=f7e182]

@@ -1,0 +1,43 @@
+- generic [ref=f11e1]:
+  - main [ref=f11e2]:
+    - generic [ref=f11e3]:
+      - link "Главная страница TradeFlow" [ref=f11e5] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f11e11]: TradeFlow
+      - generic [ref=f11e12]:
+        - img "Склад, грузовики и маршрут доставки" [ref=f11e14]
+        - heading "Полный контроль — от склада до торговой точки" [level=2] [ref=f11e124]
+        - list [ref=f11e125]:
+          - listitem [ref=f11e126]: Заказы, склад, аудит и доставка в одной системе
+          - listitem [ref=f11e130]: 5 умных агентов замечают проблемы заранее
+          - listitem [ref=f11e134]: Права по ролям и зашифрованная сессия
+    - generic [ref=f11e138]:
+      - generic [ref=f11e139]:
+        - generic [ref=f11e140]: Язык
+        - combobox "Язык" [ref=f11e142]:
+          - option "O'zbekcha"
+          - option "Ўзбекча"
+          - option "Русский" [selected]
+          - option "English"
+          - option "Кыргызча"
+      - generic [ref=f11e143]:
+        - generic [ref=f11e144]:
+          - generic [ref=f11e145]:
+            - heading "Добро пожаловать в TradeFlow" [level=1] [ref=f11e150]:
+              - text: Добро пожаловать в
+              - generic [ref=f11e151]: TradeFlow
+            - paragraph [ref=f11e152]: Войдите в аккаунт, чтобы продолжить
+          - generic [ref=f11e153]:
+            - generic [ref=f11e154]:
+              - generic [ref=f11e155]: Логин
+              - textbox "Логин" [active] [ref=f11e157]:
+                - /placeholder: admin
+            - generic [ref=f11e158]:
+              - generic [ref=f11e159]: Пароль
+              - generic [ref=f11e160]:
+                - textbox "Пароль Показать пароль" [ref=f11e161]:
+                  - /placeholder: ••••••••
+                - button "Показать пароль" [ref=f11e162]
+            - button "Вход в систему" [ref=f11e166]
+        - paragraph [ref=f11e167]: "Demo: admin / admin123"
+  - alert [ref=f11e168]

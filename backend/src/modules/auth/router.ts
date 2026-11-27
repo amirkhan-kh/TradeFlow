@@ -1,4 +1,4 @@
-import { Router, type Response } from "express";
+import { Router, type Request, type Response } from "express";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { COOKIE, requireAuth, signToken } from "../../core/auth.js";
@@ -19,14 +19,17 @@ const LOCK_MS = 15 * 60_000;
 /** Failed logins per username+IP; in-memory is enough for a single API process. */
 const fails = new Map<string, { count: number; until: number }>();
 
-function setSession(res: Response, user: users.UserRow) {
-  res.cookie(COOKIE, signToken({ id: user.id, username: user.username, role: user.role, v: user.token_version }), {
+/** Sets the session cookie; the native app (`X-Client: mobile`) also gets the same JWT in the body. */
+function setSession(req: Request, res: Response, user: users.UserRow): { token?: string } {
+  const token = signToken({ id: user.id, username: user.username, role: user.role, v: user.token_version });
+  res.cookie(COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: config.cookieSecure,
     maxAge: 7 * 24 * 3600 * 1000,
     path: "/",
   });
+  return req.get("x-client") === "mobile" ? { token } : {};
 }
 
 export const authRouter = Router();
@@ -49,8 +52,7 @@ authRouter.post("/login", async (req, res) => {
   fails.delete(key);
   await users.touchLogin(user.id);
   await log(pool, { actor_id: user.id, action: "auth.login", ip: ipOf(req), details: { agent: String(req.headers["user-agent"] ?? "").slice(0, 160) } });
-  setSession(res, user);
-  res.json({ user: users.toPublic(user) });
+  res.json({ user: users.toPublic(user), ...setSession(req, res, user) });
 });
 
 authRouter.post("/logout", (_req, res) => {
@@ -84,8 +86,7 @@ authRouter.post("/me/password", requireAuth, async (req, res) => {
     await log(db, { actor_id: u.id, action: "profile.password_changed", ip: ipOf(req) });
     return u;
   });
-  setSession(res, user);
-  res.json({ user: users.toPublic(user) });
+  res.json({ user: users.toPublic(user), ...setSession(req, res, user) });
 });
 
 authRouter.get("/me/activity", requireAuth, async (req, res) => {

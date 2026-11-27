@@ -42,6 +42,11 @@ export const config = {
   adminUsername: process.env.ADMIN_USERNAME ?? "admin",
   adminPassword: process.env.ADMIN_PASSWORD ?? "admin123",
   cookieSecure: process.env.COOKIE_SECURE === "true",
+  /** Mobile app versions for `GET /public/app-version`: below `min` the app blocks, below `latest` it suggests an update. */
+  mobile: {
+    android: { min: process.env.MOBILE_ANDROID_MIN ?? "1.0.0", latest: process.env.MOBILE_ANDROID_LATEST ?? "1.0.0" },
+    ios: { min: process.env.MOBILE_IOS_MIN ?? "1.0.0", latest: process.env.MOBILE_IOS_LATEST ?? "1.0.0" },
+  },
   /** Default: free Gemini Flash (cloud). Ollama only if laptop has RAM. */
   llmProvider,
   llmBaseUrl: process.env.LLM_BASE_URL || defaultBase[llmProvider],

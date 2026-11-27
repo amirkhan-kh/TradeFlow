@@ -9,6 +9,7 @@ import { errorHandler, notFound } from "./core/http.js";
 import { activityRouter } from "./modules/activity/router.js";
 import { agentChatRouter } from "./modules/agent-chat/router.js";
 import { agentsRouter } from "./modules/agents/router.js";
+import { appVersionRouter } from "./modules/app/router.js";
 import { auditsRouter } from "./modules/audits/router.js";
 import { authRouter } from "./modules/auth/router.js";
 import { clientsRouter } from "./modules/clients/router.js";
@@ -42,6 +43,7 @@ export function createApp() {
   const api = Router();
   api.use("/auth", authRouter);
   api.use("/public/leads", leadsPublicRouter);
+  api.use("/public/app-version", appVersionRouter);
   api.use("/public/integrations", integrationsPublicRouter);
 
   const secured = Router();

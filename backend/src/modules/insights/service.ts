@@ -48,22 +48,47 @@ function forecast(values: number[]): number {
 
 export async function run(lang: Lang) {
   const t = (key: InsightKey, vars?: Record<string, string | number>) => phrase(INSIGHTS, lang, key, vars);
-  const [cover, expiring, overlimit, collection, stale, stuck, pending, variance, dormant, pace, monthly, late, suggestedAuditor] =
-    await Promise.all([
-      repo.stockCover(),
-      repo.expiring(),
-      repo.overlimit(),
-      repo.collection(),
-      repo.staleWarehouses(),
-      repo.stuckAudits(),
-      repo.pendingApproval(),
-      repo.auditVariance(),
-      repo.dormantClients(),
-      repo.agentPace(),
-      repo.monthlyRevenue(),
-      repo.lateDeliveries(),
-      repo.leastBusyAuditor(),
-    ]);
+  const [
+    cover,
+    expiring,
+    slow,
+    mins,
+    overlimit,
+    topDebt,
+    staleDebt,
+    collection,
+    stale,
+    stuck,
+    pending,
+    variance,
+    dormant,
+    pace,
+    monthly,
+    late,
+    lateRows,
+    failedRows,
+    suggestedAuditor,
+  ] = await Promise.all([
+    repo.stockCover(),
+    repo.expiring(),
+    repo.slowStock(),
+    repo.belowMinStock(),
+    repo.overlimit({ limit: 8 }),
+    repo.topDebtors({ limit: 8 }),
+    repo.staleDebtors({ limit: 8 }),
+    repo.collection(),
+    repo.staleWarehouses(),
+    repo.stuckAudits(),
+    repo.pendingApproval(),
+    repo.auditVariance(),
+    repo.dormantClients({ limit: 12 }),
+    repo.agentPace(),
+    repo.monthlyRevenue(),
+    repo.lateDeliveries(),
+    repo.lateDeliveryRows({ limit: 8 }),
+    repo.failedDeliveryRows({ limit: 5 }),
+    repo.leastBusyAuditor(),
+  ]);
 
   const stock: Finding[] = cover
     .map((c) => ({ ...c, left: c.available / c.daily }))
@@ -83,13 +108,53 @@ export async function run(lang: Lang) {
       href: "/dashboard/stock?low=true",
       action: null,
     }));
-  for (const e of expiring) {
+  for (const e of expiring.slice(0, 8)) {
     stock.push({
-      key: `stock-exp-${e.name}-${e.expires_at}`,
+      key: `stock-exp-${e.name}-${e.warehouse_name}-${e.expires_at}`,
       severity: "medium",
       title: days(e.expires_at) >= 0 ? t("{name}: muddati o'tgan", { name: e.name }) : t("{name}: muddati {n} kunda tugaydi", { name: e.name, n: -days(e.expires_at) }),
-      detail: t("{n} dona omborda. Aksiya yoki qaytarishni rejalashtiring.", { n: e.units }),
+      detail: t("{warehouse}: {n} dona. Aksiya yoki qaytarishni rejalashtiring.", { warehouse: e.warehouse_name, n: e.units }),
       href: "/dashboard/products",
+      action: null,
+    });
+  }
+  for (const s of slow.slice(0, 8)) {
+    const daily = Number(s.daily);
+    const dead = daily <= 0;
+    const left = dead ? null : Number(s.available) / daily;
+    const lastLabel = s.last_out
+      ? `${Math.max(0, days(s.last_out))} kun oldin`
+      : "chiqim yo'q";
+    stock.push({
+      key: `stock-slow-${s.name}-${s.warehouse_name}`,
+      severity: (dead ? "medium" : "low") as Severity,
+      title: dead
+        ? t("{name} ({warehouse}): o'lik zaxira", { name: s.name, warehouse: s.warehouse_name })
+        : t("{name} ({warehouse}): sekin aylanadi ({n} kunlik zaxira)", {
+            name: s.name,
+            warehouse: s.warehouse_name,
+            n: Math.floor(left ?? 0),
+          }),
+      detail: dead
+        ? t("Qoldiq {qty} dona, 30 kunda chiqim yo'q. Aksiya yoki ko'chirishni ko'rib chiqing.", { qty: s.available })
+        : t("Qoldiq {qty} dona, kuniga ~{daily}. Oxirgi chiqim: {last}.", {
+            qty: s.available,
+            daily: daily.toFixed(1),
+            last: lastLabel,
+          }),
+      href: "/dashboard/stock",
+      action: null,
+    });
+  }
+  const coverKeys = new Set(stock.filter((f) => f.key.startsWith("stock-cover-")).map((f) => f.key.slice("stock-cover-".length)));
+  for (const m of mins.slice(0, 5)) {
+    if (coverKeys.has(`${m.product_id}-${m.warehouse_name}`)) continue;
+    stock.push({
+      key: `stock-min-${m.product_id}-${m.warehouse_name}`,
+      severity: "medium",
+      title: t("{name} ({warehouse}): min stock dan past", { name: m.name, warehouse: m.warehouse_name }),
+      detail: t("Qoldiq {qty} dona, min stock {min}. To'ldirish kerak.", { qty: m.available, min: m.min_stock }),
+      href: "/dashboard/stock?low=true",
       action: null,
     });
   }
@@ -99,15 +164,59 @@ export async function run(lang: Lang) {
     key: `fin-over-${c.id}`,
     severity: "high" as Severity,
     title: t("{name} kredit limitidan oshdi", { name: c.name }),
-    detail: t("Qarz {debt} so'm, limit {limit} so'm. Yangi yuklashni to'xtating va undiruvchi yuboring.", { debt: fmt(c.balance), limit: fmt(c.credit_limit) }),
+    detail: t("Qarz {debt} so'm, limit {limit} so'm (oshgan {over}). Yangi yuklashni to'xtating va undiruvchi yuboring.", {
+      debt: fmt(c.balance),
+      limit: fmt(c.credit_limit),
+      over: fmt(Math.max(0, Number(c.balance) - Number(c.credit_limit))),
+    }),
     href: `/dashboard/clients?status=overlimit`,
     action: null,
   }));
+  const overIds = new Set(overlimit.map((c) => c.id));
+  for (const d of staleDebt.slice(0, 8)) {
+    finance.push({
+      key: `fin-stale-${d.id}`,
+      severity: (Number(d.balance) > Number(d.credit_limit) && d.credit_limit > 0 ? "high" : "medium") as Severity,
+      title: t("{name}: 30+ kun to'lov yo'q", { name: d.name }),
+      detail: d.last_payment
+        ? t("Qarz {debt} so'm. Oxirgi to'lov {n} kun oldin ({region}).", {
+            debt: fmt(d.balance),
+            n: days(d.last_payment),
+            region: d.region ?? "—",
+          })
+        : t("Qarz {debt} so'm. Hech qachon to'lov qilinmagan ({region}).", {
+            debt: fmt(d.balance),
+            region: d.region ?? "—",
+          }),
+      href: "/dashboard/clients?status=debt",
+      action: null,
+    });
+  }
+  for (const d of topDebt.slice(0, 5)) {
+    if (overIds.has(d.id) || staleDebt.some((s) => s.id === d.id)) continue;
+    finance.push({
+      key: `fin-debt-${d.id}`,
+      severity: "low" as Severity,
+      title: t("{name}: yirik debitorlik", { name: d.name }),
+      detail: t("Qarz {debt} so'm, limit {limit} so'm ({region}).", {
+        debt: fmt(d.balance),
+        limit: fmt(d.credit_limit),
+        region: d.region ?? "—",
+      }),
+      href: "/dashboard/clients?status=debt",
+      action: null,
+    });
+  }
   finance.push({
     key: "fin-collection",
     severity: rate < 70 ? "high" : rate < 90 ? "medium" : "low",
     title: t("30 kunlik undirish darajasi: {rate}%", { rate: rate.toFixed(0) }),
-    detail: t("Sotildi {sold} so'm, undirildi {collected} so'm.", { sold: fmt(collection.sold), collected: fmt(collection.collected) }),
+    detail: t("Sotildi {sold} so'm, undirildi {collected} so'm. Debitorlik {recv} so'm, limitdan oshganlar: {n}.", {
+      sold: fmt(collection.sold),
+      collected: fmt(collection.collected),
+      recv: fmt(collection.receivables),
+      n: collection.overlimit_count,
+    }),
     href: "/dashboard/finance",
     action: null,
   });
@@ -167,6 +276,22 @@ export async function run(lang: Lang) {
         key: `sales-pace-${a.full_name}`,
         severity: "medium" as Severity,
         title: t("{name} rejadan ortda", { name: a.full_name }),
+        detail: t("Reja {plan} so'm, bajarildi {done}% (kutilgan {expected}%). Yetishmayotgan {gap} so'm.", {
+          plan: fmt(a.plan),
+          done: ((a.revenue / a.plan) * 100).toFixed(0),
+          expected: (expectedShare * 100).toFixed(0),
+          gap: fmt(Math.max(0, Number(a.plan) - Number(a.revenue))),
+        }),
+        href: "/dashboard/agents",
+        action: null,
+      })),
+    ...pace
+      .filter((a) => a.plan > 0 && a.revenue / a.plan >= expectedShare * 1.15)
+      .slice(0, 3)
+      .map((a) => ({
+        key: `sales-pace-top-${a.full_name}`,
+        severity: "low" as Severity,
+        title: t("{name} rejadan oldinda", { name: a.full_name }),
         detail: t("Reja {plan} so'm, bajarildi {done}% (kutilgan {expected}%).", {
           plan: fmt(a.plan),
           done: ((a.revenue / a.plan) * 100).toFixed(0),
@@ -180,8 +305,13 @@ export async function run(lang: Lang) {
       severity: "low" as Severity,
       title: t("{name} {n} kundan beri buyurtma bermadi", { name: c.name, n: days(c.last_order) }),
       detail: c.agent_name
-        ? t("{agent} — tashrif rejalashtiring yoki aksiya taklif qiling.", { agent: c.agent_name })
-        : t("Agent biriktirilmagan — tashrif rejalashtiring yoki aksiya taklif qiling."),
+        ? t("{agent} · {region} — tashrif rejalashtiring yoki aksiya taklif qiling.", {
+            agent: c.agent_name,
+            region: c.region || "—",
+          })
+        : t("Agent biriktirilmagan · {region} — tashrif rejalashtiring yoki aksiya taklif qiling.", {
+            region: c.region || "—",
+          }),
       href: "/dashboard/clients",
       action: null,
     })),
@@ -213,6 +343,45 @@ export async function run(lang: Lang) {
       severity: "medium",
       title: t("{n} ta yetkazish muvaffaqiyatsiz", { n: late[0].failed }),
       detail: t("Sabablarni aniqlang va qayta yetkazishni rejalashtiring."),
+      href: "/dashboard/deliveries?status=failed",
+      action: null,
+    });
+  }
+  for (const d of lateRows) {
+    const lateDays = Number(d.days_late);
+    logistics.push({
+      key: `log-late-row-${d.id}`,
+      severity: (lateDays >= 2 ? "high" : "medium") as Severity,
+      title: t("{client}: buyurtma {order} kechikmoqda ({n} kun)", {
+        client: d.client_name,
+        order: d.order_number,
+        n: lateDays,
+      }),
+      detail: t("Kuryer: {courier} · holat: {status} · reja: {date}.", {
+        courier: d.courier_name ?? "—",
+        status: d.status,
+        date: d.scheduled_at,
+      }),
+      href: `/dashboard/deliveries?status=${d.status}`,
+      action: null,
+    });
+  }
+  for (const d of failedRows) {
+    logistics.push({
+      key: `log-failed-row-${d.id}`,
+      severity: "medium" as Severity,
+      title: t("{client}: buyurtma {order} muvaffaqiyatsiz", {
+        client: d.client_name,
+        order: d.order_number,
+      }),
+      detail: d.note
+        ? t("Kuryer: {courier} · sabab: {note}.", {
+            courier: d.courier_name ?? "—",
+            note: d.note,
+          })
+        : t("Kuryer: {courier} · sabab ko'rsatilmagan.", {
+            courier: d.courier_name ?? "—",
+          }),
       href: "/dashboard/deliveries?status=failed",
       action: null,
     });

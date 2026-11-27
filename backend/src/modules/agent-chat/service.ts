@@ -87,11 +87,14 @@ async function forceTools(tools: AgentTool[]): Promise<ChatMessage[]> {
   return [assistant, ...results];
 }
 
-/** Resolve which agent + tools to use: keyword detect wins, else hint, else all tools. */
+/**
+ * Resolve agent + tools.
+ * Explicit hint (UI dropdown) wins; `auto` uses keyword detect, else all tools.
+ */
 function resolvePack(question: string, hint: ChatAgent): { agent: AgentKey; tools: AgentTool[]; mode: "single" | "multi" } {
+  if (hint !== "auto") return { agent: hint, tools: toolsFor(hint), mode: "single" };
   const detected = detectAgent(question);
   if (detected) return { agent: detected, tools: toolsFor(detected), mode: "single" };
-  if (hint !== "auto") return { agent: hint, tools: toolsFor(hint), mode: "single" };
   return { agent: "audit", tools: allTools(), mode: "multi" };
 }
 

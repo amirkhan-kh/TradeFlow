@@ -1,24 +1,109 @@
 import * as insights from "../../insights/repository.js";
 import type { AgentTool } from "./types.js";
 
-const emptyParams = {
+const logisticsParams = {
   type: "object" as const,
-  properties: {},
+  properties: {
+    kuryer: {
+      type: "string",
+      description: "Kuryer F.I.Sh. (ILIKE qisman mos). Bo'sh = barcha kuryerlar.",
+    },
+    status: {
+      type: "string",
+      description: "Yetkazish holati: pending | on_route | failed (ro'yxat turiga qarab).",
+      enum: ["pending", "on_route", "failed", "delivered"],
+    },
+    limit: {
+      type: "integer",
+      description: "Natija limiti (default 15, max 30).",
+      minimum: 1,
+      maximum: 30,
+    },
+  },
   additionalProperties: false,
 };
+
+function logisticsFilter(args: Record<string, unknown>) {
+  const kuryer = typeof args.kuryer === "string" ? args.kuryer.trim() : "";
+  const status = typeof args.status === "string" ? args.status.trim() : "";
+  const n = Number(args.limit);
+  const limit = Number.isFinite(n) ? Math.min(Math.max(Math.trunc(n), 1), 30) : 15;
+  return { courier: kuryer || null, status: status || null, limit };
+}
 
 export const logisticsTools: AgentTool[] = [
   {
     name: "delivery_delays_summary",
-    description: "Kechikkan va muvaffaqiyatsiz yetkazishlar soni. Use for: kechikish, failed delivery, yetkazilmadi.",
-    parameters: emptyParams,
+    description:
+      "Yetkazish KPI: kechikkan, muvaffaqiyatsiz, ochiq jami, bugun/oy yetkazilgan. Use for: nechta kechikmoqda, failed soni, ochiq yuk, KPI.",
+    parameters: { type: "object" as const, properties: {}, additionalProperties: false },
     execute: async () => {
       const rows = await insights.lateDeliveries();
-      const r = rows[0] ?? { count: 0, failed: 0 };
+      const r = rows[0] ?? {
+        count: 0,
+        failed: 0,
+        open_total: 0,
+        delivered_today: 0,
+        delivered_month: 0,
+      };
       return {
         kechikkan: Number(r.count),
         muvaffaqiyatsiz: Number(r.failed),
+        "ochiq jami": Number(r.open_total),
+        "yetkazilgan bugun": Number(r.delivered_today),
+        "yetkazilgan oy": Number(r.delivered_month),
       };
+    },
+  },
+  {
+    name: "list_late_deliveries",
+    description:
+      "Kechikkan yetkazishlar ro'yxati (pending/on_route, scheduled_at o'tgan). Use for: qaysilar kechikmoqda, late list, kechikkan buyurtmalar. Optional: kuryer, status, limit.",
+    parameters: logisticsParams,
+    execute: async (args) => {
+      const f = logisticsFilter(args);
+      const rows = await insights.lateDeliveryRows(f);
+      return rows.map((d) => ({
+        mijoz: d.client_name,
+        "buyurtma raqami": d.order_number,
+        kuryer: d.courier_name ?? "biriktirilmagan",
+        holat: d.status,
+        reja: d.scheduled_at,
+        "kechikkan kun": Number(d.days_late),
+      }));
+    },
+  },
+  {
+    name: "list_failed_deliveries",
+    description:
+      "Muvaffaqiyatsiz yetkazishlar: mijoz, kuryer, sabab/note, sana. Use for: failed, yetkazilmadi, muvaffaqiyatsiz. Optional: kuryer, limit.",
+    parameters: logisticsParams,
+    execute: async (args) => {
+      const f = logisticsFilter(args);
+      const rows = await insights.failedDeliveryRows(f);
+      return rows.map((d) => ({
+        mijoz: d.client_name,
+        "buyurtma raqami": d.order_number,
+        kuryer: d.courier_name ?? "biriktirilmagan",
+        sabab: d.note ?? "—",
+        reja: d.scheduled_at,
+      }));
+    },
+  },
+  {
+    name: "courier_open_load",
+    description:
+      "Kuryer bo'yicha ochiq yuklar (pending + on_route soni). Use for: qaysi kuryerda ko'p, yuklama, assign, courier load. Optional: kuryer, status, limit.",
+    parameters: logisticsParams,
+    execute: async (args) => {
+      const f = logisticsFilter(args);
+      const rows = await insights.courierOpenLoad(f);
+      return rows.map((c) => ({
+        kuryer: c.courier_name,
+        ochiq: Number(c.open_count),
+        kutilmoqda: Number(c.pending),
+        "yo'lda": Number(c.on_route),
+      }));
     },
   },
 ];

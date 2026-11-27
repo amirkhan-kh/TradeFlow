@@ -58,5 +58,5 @@ export const AGENT_ROLES: Record<AgentKey, string> = {
   stock: "Tez tugaydigan va sekin/harakatsiz zaxira, tugash prognozi, yaroqlilik muddati.",
   finance: "Debitorlik, kredit limiti va undirish darajasi.",
   sales: "Agent reja bajarilishi, faol bo'lmagan mijozlar, oylik tushum.",
-  logistics: "Yetkazish kechikishlari va muvaffaqiyatsiz yetkazishlar.",
+  logistics: "Yetkazish kechikishlari, muvaffaqiyatsizlar, kuryer yuklamasi va ochiq yetkazishlar.",
 };

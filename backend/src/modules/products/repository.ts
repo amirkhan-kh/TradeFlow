@@ -5,6 +5,7 @@ export interface ProductInput {
   sku: string;
   name: string;
   category: string;
+  category_id?: number | null;
   unit: string;
   weight_kg: number;
   price: number;
@@ -17,7 +18,7 @@ export interface ProductInput {
   vat_rate: number;
 }
 
-const COLS = ["sku", "name", "category", "unit", "weight_kg", "price", "cost", "min_stock", "expires_at", "active", "ikpu", "package_code", "vat_rate"] as const;
+const COLS = ["sku", "name", "category", "category_id", "unit", "weight_kg", "price", "cost", "min_stock", "expires_at", "active", "ikpu", "package_code", "vat_rate"] as const;
 const values = (p: ProductInput) => COLS.map((c) => p[c] ?? null);
 
 export async function list({ page, limit, q, status, active }: PageQuery & { active?: boolean }) {
@@ -37,8 +38,12 @@ export async function list({ page, limit, q, status, active }: PageQuery & { act
 }
 
 export async function categories() {
-  const { rows } = await pool.query<{ category: string }>("SELECT DISTINCT category FROM products ORDER BY 1");
-  return rows.map((r) => r.category);
+  const { rows } = await pool.query<{ name: string }>(
+    `SELECT name FROM product_categories WHERE active ORDER BY name`,
+  );
+  if (rows.length) return rows.map((r) => r.name);
+  const legacy = await pool.query<{ category: string }>("SELECT DISTINCT category FROM products ORDER BY 1");
+  return legacy.rows.map((r) => r.category);
 }
 
 export async function insert(p: ProductInput) {

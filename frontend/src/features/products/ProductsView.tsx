@@ -9,7 +9,7 @@ import { fmtDate, fmtMoney, fmtNum } from "@/shared/lib/format";
 import { useApi } from "@/shared/lib/useApi";
 import { usePaged } from "@/shared/lib/usePaged";
 import { Button } from "@/shared/ui/Button";
-import { Field, Input } from "@/shared/ui/Field";
+import { Field, Input, Select } from "@/shared/ui/Field";
 import { Modal } from "@/shared/ui/Modal";
 import { Chips, PageHeader, Pagination, SearchInput, Table } from "@/shared/ui/Page";
 import { Alert, Empty, ErrorState, Loading } from "@/shared/ui/States";
@@ -19,6 +19,7 @@ interface Product {
   sku: string;
   name: string;
   category: string;
+  category_id: number | null;
   unit: string;
   weight_kg: number;
   price: number;
@@ -118,17 +119,25 @@ export function ProductsView() {
 
 function ProductForm({ initial, onDone }: { initial: Partial<Product>; onDone: () => void }) {
   const t = useT();
+  const catalog = useApi<{ items: { id: number; name: string }[] }>("/catalogs/product-categories?active=true&limit=200");
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const f = Object.fromEntries(new FormData(e.currentTarget));
+    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, FormDataEntryValue>;
     setSaving(true);
     try {
+      const category_id = f.category_id ? Number(f.category_id) : null;
       await api(initial.id ? `/products/${initial.id}` : "/products", {
         method: initial.id ? "PUT" : "POST",
-        json: { ...f, expires_at: f.expires_at || null, active: f.active === "on", package_code: f.package_code || undefined },
+        json: {
+          ...f,
+          category_id,
+          expires_at: f.expires_at || null,
+          active: f.active === "on",
+          package_code: f.package_code || undefined,
+        },
       });
       onDone();
     } catch (err) {
@@ -146,7 +155,16 @@ function ProductForm({ initial, onDone }: { initial: Partial<Product>; onDone: (
         <Input name="sku" required defaultValue={initial.sku} />
       </Field>
       <Field label={t("Kategoriya")}>
-        <Input name="category" required defaultValue={initial.category} />
+        <Select name="category_id" required defaultValue={initial.category_id ?? ""}>
+          <option value="" disabled>
+            {t("Tanlang")}
+          </option>
+          {catalog.data?.items.map((c) => (
+            <option key={c.id} value={c.id}>
+              {trData(c.name)}
+            </option>
+          ))}
+        </Select>
       </Field>
       <Field label={t("O'lchov birligi")}>
         <Input name="unit" required defaultValue={initial.unit} />

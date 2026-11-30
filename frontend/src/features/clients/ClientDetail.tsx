@@ -1,15 +1,17 @@
 "use client";
 
-import { ChevronLeft, FileText, HandCoins, Link2, MapPin, Phone, UserRound } from "lucide-react";
+import { ChevronLeft, FileText, HandCoins, Link2, MapPin, Pencil, Phone, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useT } from "@/shared/i18n/I18nProvider";
+import { api } from "@/shared/lib/api";
 import { fmtDate, fmtMoney } from "@/shared/lib/format";
 import { useApi } from "@/shared/lib/useApi";
 import { Button } from "@/shared/ui/Button";
+import { Field, Input } from "@/shared/ui/Field";
 import { Modal } from "@/shared/ui/Modal";
 import { Table } from "@/shared/ui/Page";
-import { Empty, ErrorState, Loading } from "@/shared/ui/States";
+import { Alert, Empty, ErrorState, Loading } from "@/shared/ui/States";
 import { METHODS, PaymentForm } from "../finance/PaymentForm";
 import { PaymentLinks } from "./PaymentLinks";
 
@@ -19,12 +21,17 @@ interface ClientFull {
   owner_name: string | null;
   phone: string | null;
   region: string;
+  territory_id: number | null;
+  territory_name: string | null;
   address: string | null;
   inn: string | null;
   segment: string;
+  agent_id: number | null;
   agent_name: string | null;
   credit_limit: number;
   balance: number;
+  lat: number | null;
+  lng: number | null;
   ledger: { kind: "order" | "payment"; ref: string; debit: number; credit: number; at: string }[];
 }
 
@@ -33,6 +40,7 @@ export function ClientDetail({ id }: { id: string }) {
   const { data: c, error, loading, reload } = useApi<ClientFull>(`/clients/${id}`);
   const [pay, setPay] = useState(false);
   const [link, setLink] = useState(false);
+  const [geo, setGeo] = useState(false);
 
   if (error) return <ErrorState message={error} onRetry={reload} />;
   if (loading && !c) return <Loading />;
@@ -41,6 +49,7 @@ export function ClientDetail({ id }: { id: string }) {
   const debit = c.ledger.reduce((s, l) => s + l.debit, 0);
   const credit = c.ledger.reduce((s, l) => s + l.credit, 0);
   const usage = c.credit_limit ? (c.balance / c.credit_limit) * 100 : 0;
+  const hasGeo = c.lat != null && c.lng != null;
 
   return (
     <div className="animate-rise space-y-6">
@@ -69,7 +78,7 @@ export function ClientDetail({ id }: { id: string }) {
             <Phone className="size-4 text-ink-400" /> {c.phone ?? "—"}
           </p>
           <p className="flex items-center gap-2 text-ink-700">
-            <MapPin className="size-4 text-ink-400" /> {c.address ?? c.region}
+            <MapPin className="size-4 text-ink-400" /> {c.address ?? c.territory_name ?? c.region}
           </p>
           <p className="flex items-center gap-2 text-ink-700">
             <FileText className="size-4 text-ink-400" /> INN: {c.inn ?? "—"}
@@ -77,6 +86,17 @@ export function ClientDetail({ id }: { id: string }) {
           <p className="text-ink-500">
             {t("Agent:")} <b className="text-ink-800">{c.agent_name ?? "—"}</b>
           </p>
+          <div className="border-t border-ink-100 pt-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-400">{t("Koordinatalar")}</p>
+              <button type="button" onClick={() => setGeo(true)} className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-100 hover:text-ink-700" aria-label={t("Koordinatalarni tahrirlash")}>
+                <Pencil className="size-3.5" />
+              </button>
+            </div>
+            <p className="mt-1 font-mono text-ink-800 tabular-nums">
+              {hasGeo ? t("{lat}, {lng}", { lat: Number(c.lat).toFixed(5), lng: Number(c.lng).toFixed(5) }) : t("Koordinat yo'q")}
+            </p>
+          </div>
         </section>
         <section className="card p-5 lg:col-span-2">
           <div className="grid gap-4 sm:grid-cols-3">
@@ -137,6 +157,77 @@ export function ClientDetail({ id }: { id: string }) {
       <Modal open={link} onClose={() => setLink(false)} title={t("Onlayn to'lov havolasi")} description={t("Payme / Click havolasini mijozga SMS yoki Telegram orqali yuboring")}>
         {link && <PaymentLinks clientId={c.id} debt={c.balance} />}
       </Modal>
+      <Modal open={geo} onClose={() => setGeo(false)} title={t("Koordinatalarni tahrirlash")}>
+        {geo && (
+          <GeoForm
+            client={c}
+            onDone={() => {
+              setGeo(false);
+              reload();
+            }}
+          />
+        )}
+      </Modal>
     </div>
+  );
+}
+
+function GeoForm({ client, onDone }: { client: ClientFull; onDone: () => void }) {
+  const t = useT();
+  const [error, setError] = useState<string>();
+  const [saving, setSaving] = useState(false);
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    setSaving(true);
+    setError(undefined);
+    try {
+      await api(`/clients/${client.id}`, {
+        method: "PUT",
+        json: {
+          name: client.name,
+          owner_name: client.owner_name ?? undefined,
+          phone: client.phone ?? undefined,
+          region: client.region,
+          address: client.address ?? undefined,
+          inn: client.inn ?? undefined,
+          segment: client.segment,
+          agent_id: client.agent_id,
+          credit_limit: client.credit_limit,
+          territory_id: client.territory_id,
+          lat: f.lat === "" ? null : Number(f.lat),
+          lng: f.lng === "" ? null : Number(f.lng),
+        },
+      });
+      onDone();
+    } catch (err) {
+      setError((err as Error).message);
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
+      <Field label={t("Kenglik")}>
+        <Input name="lat" type="number" step="any" min={-90} max={90} defaultValue={client.lat ?? ""} placeholder="41.3111" />
+      </Field>
+      <Field label={t("Uzunlik")}>
+        <Input name="lng" type="number" step="any" min={-180} max={180} defaultValue={client.lng ?? ""} placeholder="69.2797" />
+      </Field>
+      <div className="sm:col-span-2">
+        <Button type="button" variant="secondary" disabled title={t("Xarita tanlash 6.1e da ochiladi")}>
+          <MapPin className="size-4" /> {t("Xaritada belgilash")}
+        </Button>
+      </div>
+      {error && (
+        <div className="sm:col-span-2">
+          <Alert>{error}</Alert>
+        </div>
+      )}
+      <Button type="submit" className="sm:col-span-2" disabled={saving}>
+        {t("Saqlash")}
+      </Button>
+    </form>
   );
 }

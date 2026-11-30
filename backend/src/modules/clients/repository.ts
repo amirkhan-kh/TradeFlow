@@ -11,21 +11,42 @@ export interface ClientInput {
   segment: "A" | "B" | "C";
   agent_id?: number | null;
   credit_limit: number;
+  territory_id?: number | null;
+  channel_id?: number | null;
+  lat?: number | null;
+  lng?: number | null;
 }
 
-const COLS = ["name", "owner_name", "phone", "region", "address", "inn", "segment", "agent_id", "credit_limit"] as const;
+const COLS = [
+  "name",
+  "owner_name",
+  "phone",
+  "region",
+  "address",
+  "inn",
+  "segment",
+  "agent_id",
+  "credit_limit",
+  "territory_id",
+  "channel_id",
+  "lat",
+  "lng",
+] as const;
 const values = (c: ClientInput) => COLS.map((k) => c[k] ?? null);
 
-export async function list({ page, limit, q, status }: PageQuery) {
+export async function list({ page, limit, q, status, territory_id }: PageQuery & { territory_id?: number }) {
   const where = `WHERE ($1::text IS NULL OR c.name ILIKE '%' || $1 || '%' OR c.phone ILIKE '%' || $1 || '%' OR c.region ILIKE '%' || $1 || '%')
-    AND ($2::text IS NULL OR ($2 = 'debt' AND c.balance > 0) OR ($2 = 'overlimit' AND c.balance > c.credit_limit) OR c.segment = $2)`;
-  const params = [q || null, status || null];
+    AND ($2::text IS NULL OR ($2 = 'debt' AND c.balance > 0) OR ($2 = 'overlimit' AND c.balance > c.credit_limit) OR c.segment = $2)
+    AND ($3::int IS NULL OR c.territory_id = $3)`;
+  const params = [q || null, status || null, territory_id ?? null];
   const [items, count] = await Promise.all([
     pool.query(
-      `SELECT c.*, u.full_name AS agent_name,
+      `SELECT c.*, u.full_name AS agent_name, t.name AS territory_name, ch.name AS channel_name,
         (SELECT MAX(created_at) FROM orders o WHERE o.client_id = c.id) AS last_order_at
        FROM clients c LEFT JOIN users u ON u.id = c.agent_id
-       ${where} ORDER BY c.balance DESC, c.name LIMIT $3 OFFSET $4`,
+       LEFT JOIN territories t ON t.id = c.territory_id
+       LEFT JOIN client_channels ch ON ch.id = c.channel_id
+       ${where} ORDER BY c.balance DESC, c.name LIMIT $4 OFFSET $5`,
       [...params, limit, (page - 1) * limit],
     ),
     pool.query(`SELECT COUNT(*) FROM clients c ${where}`, params),
@@ -35,7 +56,10 @@ export async function list({ page, limit, q, status }: PageQuery) {
 
 export async function get(id: number) {
   const { rows } = await pool.query(
-    `SELECT c.*, u.full_name AS agent_name FROM clients c LEFT JOIN users u ON u.id = c.agent_id WHERE c.id=$1`,
+    `SELECT c.*, u.full_name AS agent_name, t.name AS territory_name, ch.name AS channel_name
+     FROM clients c LEFT JOIN users u ON u.id = c.agent_id
+     LEFT JOIN territories t ON t.id = c.territory_id
+     LEFT JOIN client_channels ch ON ch.id = c.channel_id WHERE c.id=$1`,
     [id],
   );
   return rows[0];

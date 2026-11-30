@@ -1,9 +1,16 @@
 import { Router } from "express";
 import { z } from "zod";
 import { allow } from "../../core/auth.js";
-import { idParam, notFound, pageOf, parse } from "../../core/http.js";
+import { HttpError, idParam, notFound, pageOf, parse } from "../../core/http.js";
 import * as repo from "./repository.js";
 import * as service from "./service.js";
+
+function territoryOf(req: { query: Record<string, unknown> }) {
+  if (req.query.territory_id == null || req.query.territory_id === "") return undefined;
+  const n = Number(req.query.territory_id);
+  if (!Number.isInteger(n) || n < 1) throw new HttpError(422, "territory_id noto'g'ri");
+  return n;
+}
 
 const createSchema = z.object({
   client_id: z.coerce.number().int().positive(),
@@ -25,7 +32,7 @@ const statusSchema = z.object({
 export const ordersRouter = Router();
 
 ordersRouter.get("/", async (req, res) => {
-  res.json(await repo.list(pageOf(req)));
+  res.json(await repo.list({ ...pageOf(req), territory_id: territoryOf(req) }));
 });
 
 ordersRouter.get("/:id", async (req, res) => {

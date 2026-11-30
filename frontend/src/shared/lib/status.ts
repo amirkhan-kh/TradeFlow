@@ -14,6 +14,15 @@ export const STATUS: Record<string, { label: MsgKey; tone: Tone }> = {
   pending: { label: "Kutilmoqda", tone: "blue" },
   on_route: { label: "Yo'lda", tone: "amber" },
   failed: { label: "Muvaffaqiyatsiz", tone: "red" },
+  // visits
+  planned: { label: "Rejalashtirilgan", tone: "blue" },
+  done: { label: "Bajarildi", tone: "green" },
+  skipped: { label: "O'tkazib yuborildi", tone: "amber" },
+  // GPS presence
+  online: { label: "Online", tone: "green" },
+  waiting: { label: "Kutmoqda", tone: "amber" },
+  offline: { label: "Offline", tone: "gray" },
+  sleeping: { label: "Uxlayapti", tone: "violet" },
   // audits
   in_progress: { label: "Tekshirilmoqda", tone: "amber" },
   completed: { label: "Tasdiq kutmoqda", tone: "violet" },

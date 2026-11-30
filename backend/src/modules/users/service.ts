@@ -57,7 +57,9 @@ export function update(id: number, input: UserInput, actor: Actor) {
       if (before.role === "admin") guardLastAdmin(admins, id);
     }
     const after = await repo.update(db, id, input);
-    const changed = (["full_name", "phone", "email", "region", "monthly_plan"] as const).filter((k) => String(before[k] ?? "") !== String(after[k] ?? ""));
+    const changed = (["full_name", "phone", "email", "region", "territory_id", "monthly_plan"] as const).filter(
+      (k) => String(before[k] ?? "") !== String(after[k] ?? ""),
+    );
     if (before.role !== after.role) {
       await repo.revokeSessions(db, id);
       await log(db, { actor_id: actor.id, action: "user.role_changed", target_user_id: id, details: { from: before.role, to: after.role }, ip: actor.ip });

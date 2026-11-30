@@ -55,7 +55,7 @@ function Detail({ user }: { user: Staff }) {
         {[
           [t("Telefon"), user.phone ?? "—"],
           [t("Email"), user.email ?? "—"],
-          [t("Hudud"), user.region ?? "—"],
+          [t("Hudud"), user.territory_name ?? user.region ?? "—"],
           [t("Holat"), user.active ? t("Faol") : t("Bloklangan")],
           [t("Oxirgi kirish"), user.last_login_at ? fmtDate(user.last_login_at, true) : t("Hali kirmagan")],
           [t("Parol o'zgargan"), user.password_changed_at ? fmtDate(user.password_changed_at, true) : "—"],

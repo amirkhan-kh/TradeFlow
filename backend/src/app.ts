@@ -12,6 +12,7 @@ import { agentsRouter } from "./modules/agents/router.js";
 import { appVersionRouter } from "./modules/app/router.js";
 import { auditsRouter } from "./modules/audits/router.js";
 import { authRouter } from "./modules/auth/router.js";
+import { catalogsRouter } from "./modules/catalogs/router.js";
 import { clientsRouter } from "./modules/clients/router.js";
 import { dashboardRouter } from "./modules/dashboard/router.js";
 import { deliveriesRouter } from "./modules/deliveries/router.js";
@@ -21,9 +22,13 @@ import { integrationsRouter } from "./modules/integrations/router.js";
 import { leadsPublicRouter, leadsRouter } from "./modules/leads/router.js";
 import { ordersRouter } from "./modules/orders/router.js";
 import { paymentsRouter } from "./modules/payments/router.js";
+import { photoReportsRouter } from "./modules/photo-reports/router.js";
 import { productsRouter } from "./modules/products/router.js";
+import { settingsRouter } from "./modules/settings/router.js";
 import { stockRouter } from "./modules/stock/router.js";
+import { territoriesRouter } from "./modules/territories/router.js";
 import { usersRouter } from "./modules/users/router.js";
+import { visitsRouter } from "./modules/visits/router.js";
 import { warehousesRouter } from "./modules/warehouses/router.js";
 
 export function createApp() {
@@ -32,7 +37,8 @@ export function createApp() {
   app.set("trust proxy", "loopback, linklocal, uniquelocal");
   app.use(helmet());
   app.use(cors({ origin: config.corsOrigin, credentials: true }));
-  app.use(express.json({ limit: "1mb" }));
+  // 4mb: photo-report base64 MVP (see modules/photo-reports/storage.ts)
+  app.use(express.json({ limit: "4mb" }));
   app.use(cookieParser());
 
   app.get("/health", async (_req, res) => {
@@ -52,9 +58,14 @@ export function createApp() {
   secured.use("/insights", insightsRouter);
   secured.use("/users", usersRouter);
   secured.use("/warehouses", warehousesRouter);
+  secured.use("/territories", territoriesRouter);
+  secured.use("/catalogs", catalogsRouter);
+  secured.use("/settings", settingsRouter);
   secured.use("/products", productsRouter);
   secured.use("/stock", stockRouter);
   secured.use("/clients", clientsRouter);
+  secured.use("/visits", visitsRouter);
+  secured.use("/photo-reports", photoReportsRouter);
   secured.use("/orders", ordersRouter);
   secured.use("/deliveries", deliveriesRouter);
   secured.use("/payments", paymentsRouter);

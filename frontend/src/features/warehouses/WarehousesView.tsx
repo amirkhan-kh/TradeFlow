@@ -23,6 +23,8 @@ interface Warehouse {
   capacity: number;
   manager_name: string | null;
   active: boolean;
+  lat: number | null;
+  lng: number | null;
   units: number;
   stock_value: number;
   skus: number;
@@ -147,12 +149,17 @@ function WarehouseForm({ initial, onDone }: { initial: Partial<Warehouse>; onDon
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const f = Object.fromEntries(new FormData(e.currentTarget));
+    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, FormDataEntryValue>;
     setSaving(true);
     try {
       await api(initial.id ? `/warehouses/${initial.id}` : "/warehouses", {
         method: initial.id ? "PUT" : "POST",
-        json: { ...f, active: f.active === "on" },
+        json: {
+          ...f,
+          active: f.active === "on",
+          lat: f.lat === "" || f.lat == null ? null : Number(f.lat),
+          lng: f.lng === "" || f.lng == null ? null : Number(f.lng),
+        },
       });
       onDone();
     } catch (err) {
@@ -177,6 +184,12 @@ function WarehouseForm({ initial, onDone }: { initial: Partial<Warehouse>; onDon
       </Field>
       <Field label={t("Manzil")} className="sm:col-span-2">
         <Input name="address" defaultValue={initial.address ?? ""} />
+      </Field>
+      <Field label={t("Kenglik")}>
+        <Input name="lat" type="number" step="any" min={-90} max={90} defaultValue={initial.lat ?? ""} placeholder="41.3111" />
+      </Field>
+      <Field label={t("Uzunlik")}>
+        <Input name="lng" type="number" step="any" min={-180} max={180} defaultValue={initial.lng ?? ""} placeholder="69.2797" />
       </Field>
       <Field label={t("Mas'ul shaxs")}>
         <Input name="manager_name" defaultValue={initial.manager_name ?? ""} />

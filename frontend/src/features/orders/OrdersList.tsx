@@ -11,6 +11,7 @@ import { StatusBadge } from "@/shared/ui/Badge";
 import { Button } from "@/shared/ui/Button";
 import { Modal } from "@/shared/ui/Modal";
 import { Chips, PageHeader, Pagination, SearchInput, Table } from "@/shared/ui/Page";
+import { TerritorySelect, type TerritoryOption } from "@/shared/ui/SearchSelect";
 import { Empty, ErrorState, Loading } from "@/shared/ui/States";
 import { OrderForm } from "./OrderForm";
 
@@ -23,6 +24,7 @@ interface Order {
   created_at: string;
   client_name: string;
   region: string;
+  territory_name: string | null;
   agent_name: string | null;
   warehouse_name: string;
   items_count: number;
@@ -39,7 +41,10 @@ const STATUSES: { value: string; label: MsgKey }[] = [
 
 export function OrdersList() {
   const t = useT();
-  const list = usePaged<Order, { counts: Record<string, number> }>("/orders");
+  const [territory, setTerritory] = useState<TerritoryOption | null>(null);
+  const list = usePaged<Order, { counts: Record<string, number> }>("/orders", "", {
+    territory_id: territory ? String(territory.id) : undefined,
+  });
   const [open, setOpen] = useState(false);
 
   return (
@@ -56,7 +61,21 @@ export function OrdersList() {
       <div className="card">
         <div className="flex flex-col gap-3 border-b border-ink-100 p-4 lg:flex-row lg:items-center lg:justify-between">
           <Chips options={STATUSES.map((s) => ({ ...s, label: t(s.label) }))} value={list.status} onChange={list.setStatus} counts={list.data?.counts} />
-          <SearchInput value={list.q} onChange={list.setQ} placeholder={t("Raqam yoki mijoz…")} />
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="w-full sm:w-52">
+              <TerritorySelect
+                params={{ active: "true" }}
+                value={territory}
+                onChange={(v) => {
+                  setTerritory(v);
+                  list.setPage(1);
+                }}
+                placeholder={t("Barcha hududlar")}
+                aria-label={t("Hudud")}
+              />
+            </div>
+            <SearchInput value={list.q} onChange={list.setQ} placeholder={t("Raqam yoki mijoz…")} />
+          </div>
         </div>
         {list.error ? (
           <ErrorState message={list.error} onRetry={list.reload} />
@@ -76,7 +95,7 @@ export function OrdersList() {
                   </td>
                   <td>
                     <p className="font-medium text-ink-900">{o.client_name}</p>
-                    <p className="text-xs text-ink-500">{o.region}</p>
+                    <p className="text-xs text-ink-500">{o.territory_name ?? o.region}</p>
                   </td>
                   <td className="text-ink-600">{o.agent_name ?? "—"}</td>
                   <td className="text-ink-600">{o.warehouse_name}</td>

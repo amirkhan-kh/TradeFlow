@@ -9,6 +9,8 @@ export interface WarehouseInput {
   capacity: number;
   manager_name?: string;
   active: boolean;
+  lat?: number | null;
+  lng?: number | null;
 }
 
 const SELECT = `
@@ -51,18 +53,18 @@ export async function get(id: number) {
 
 export async function insert(w: WarehouseInput) {
   const { rows } = await pool.query(
-    `INSERT INTO warehouses (code, name, city, address, capacity, manager_name, active)
-     VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
-    [w.code, w.name, w.city, w.address ?? null, w.capacity, w.manager_name ?? null, w.active],
+    `INSERT INTO warehouses (code, name, city, address, capacity, manager_name, active, lat, lng)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+    [w.code, w.name, w.city, w.address ?? null, w.capacity, w.manager_name ?? null, w.active, w.lat ?? null, w.lng ?? null],
   );
   return rows[0];
 }
 
 export async function update(id: number, w: WarehouseInput) {
   const { rows } = await pool.query(
-    `UPDATE warehouses SET code=$2, name=$3, city=$4, address=$5, capacity=$6, manager_name=$7, active=$8
+    `UPDATE warehouses SET code=$2, name=$3, city=$4, address=$5, capacity=$6, manager_name=$7, active=$8, lat=$9, lng=$10
      WHERE id=$1 RETURNING *`,
-    [id, w.code, w.name, w.city, w.address ?? null, w.capacity, w.manager_name ?? null, w.active],
+    [id, w.code, w.name, w.city, w.address ?? null, w.capacity, w.manager_name ?? null, w.active, w.lat ?? null, w.lng ?? null],
   );
   return rows[0];
 }

@@ -302,4 +302,54 @@ export const admin = {
   "Qo'ng'iroq": { ru: "Звонок", en: "Call", ky: "Чалуу" },
   "Kiruvchi qo'ng'iroq": { ru: "Входящий звонок", en: "Inbound call", ky: "Кирүүчү чалуу" },
   "O'tkazib yuborilgan qo'ng'iroq": { ru: "Пропущенный звонок", en: "Missed call", ky: "Өткөрүлүп жиберилген чалуу" },
+
+  // company profile
+  "Kompaniya profili": { ru: "Профиль компании", en: "Company profile", ky: "Компания профили" },
+  "Yuridik ma'lumotlar, bank rekvizitlari va aloqa": {
+    ru: "Юридические данные, банковские реквизиты и контакты",
+    en: "Legal details, bank info and contacts",
+    ky: "Юридикалык маалыматтар, банк реквизиттери жана байланыш",
+  },
+  "Yuridik nomi": { ru: "Юридическое название", en: "Legal name", ky: "Юридикалык аталыш" },
+  "Brend nomi": { ru: "Бренд", en: "Brand name", ky: "Бренд аталышы" },
+  Direktor: { ru: "Директор", en: "Director", ky: "Директор" },
+  "Bank rekvizitlari": { ru: "Банковские реквизиты", en: "Bank details", ky: "Банк реквизиттери" },
+
+  // catalogs (settings)
+  "Kategoriya, kanal, rad/qaytarish sabablari va foto turlari": {
+    ru: "Категории, каналы, причины отказа/возврата и типы фото",
+    en: "Categories, channels, refusal/return reasons and photo types",
+    ky: "Категориялар, каналдар, баш тартуу/кайтаруу себептери жана фото түрлөрү",
+  },
+  "Mahsulot kategoriyalari": { ru: "Категории товаров", en: "Product categories", ky: "Товар категориялары" },
+  "Mijoz kanallari": { ru: "Каналы клиентов", en: "Client channels", ky: "Кардар каналдары" },
+  "Rad sabablari": { ru: "Причины отказа", en: "Refusal reasons", ky: "Баш тартуу себептери" },
+  "Qaytarish sabablari": { ru: "Причины возврата", en: "Return reasons", ky: "Кайтаруу себептери" },
+  "Foto hisobot turlari": { ru: "Типы фотоотчётов", en: "Photo report types", ky: "Фото отчёт түрлөрү" },
+  "Qo'shish": { ru: "Добавить", en: "Add", ky: "Кошуу" },
+  "Qidirish…": { ru: "Поиск…", en: "Search…", ky: "Издөө…" },
+  "Yozuv topilmadi": { ru: "Запись не найдена", en: "No entries found", ky: "Жазуу табылган жок" },
+  "Yangi yozuv": { ru: "Новая запись", en: "New entry", ky: "Жаңы жазуу" },
+  Tur: { ru: "Тип", en: "Type", ky: "Түр" },
+  Tashrif: { ru: "Визит", en: "Visit", ky: "Баруу" },
+  Kanal: { ru: "Канал", en: "Channel", ky: "Канал" },
+  Tanlang: { ru: "Выберите", en: "Select", ky: "Тандаңыз" },
+
+  // territories (settings)
+  "Hudud qo'shish": { ru: "Добавить территорию", en: "Add territory", ky: "Аймак кошуу" },
+  "Mijoz va agentlarni joylashtirish uchun hududlar katalogi": {
+    ru: "Каталог территорий для клиентов и агентов",
+    en: "Territory catalog for clients and agents",
+    ky: "Кардарлар жана агенттер үчүн аймактар каталогу",
+  },
+  "Nomi yoki kod…": { ru: "Название или код…", en: "Name or code…", ky: "Аталышы же код…" },
+  "Hudud topilmadi": { ru: "Территория не найдена", en: "Territory not found", ky: "Аймак табылган жок" },
+  "Ota hudud": { ru: "Родительская территория", en: "Parent territory", ky: "Ата аймак" },
+  "Hududni tahrirlash": { ru: "Редактировать территорию", en: "Edit territory", ky: "Аймакты түзөтүү" },
+  "Yangi hudud": { ru: "Новая территория", en: "New territory", ky: "Жаңы аймак" },
+  Ixtiyoriy: { ru: "Необязательно", en: "Optional", ky: "Милдеттүү эмес" },
+  "Hudud qidiring…": { ru: "Найдите территорию…", en: "Search territory…", ky: "Аймак издеңиз…" },
+  "Barcha hududlar": { ru: "Все территории", en: "All territories", ky: "Бардык аймактар" },
+  Nofaol: { ru: "Неактивна", en: "Inactive", ky: "Активдүү эмес" },
+  territory_id: { ru: "Территория", en: "Territory", ky: "Аймак" },
 } satisfies Messages;

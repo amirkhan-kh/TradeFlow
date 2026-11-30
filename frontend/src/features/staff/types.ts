@@ -8,6 +8,8 @@ export interface Staff {
   phone: string | null;
   email: string | null;
   region: string | null;
+  territory_id: number | null;
+  territory_name?: string | null;
   monthly_plan: number;
   active: boolean;
   last_login_at: string | null;

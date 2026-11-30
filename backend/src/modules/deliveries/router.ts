@@ -2,10 +2,17 @@ import { Router } from "express";
 import { z } from "zod";
 import { allow } from "../../core/auth.js";
 import { tx } from "../../core/db.js";
-import { idParam, notFound, pageOf, parse } from "../../core/http.js";
+import { HttpError, idParam, notFound, pageOf, parse } from "../../core/http.js";
 import { applyStatus } from "../orders/service.js";
 import { assertAssignee } from "../users/service.js";
 import * as repo from "./repository.js";
+
+function territoryOf(req: { query: Record<string, unknown> }) {
+  if (req.query.territory_id == null || req.query.territory_id === "") return undefined;
+  const n = Number(req.query.territory_id);
+  if (!Number.isInteger(n) || n < 1) throw new HttpError(422, "territory_id noto'g'ri");
+  return n;
+}
 
 const schema = z.object({
   courier_id: z.coerce.number().int().positive().nullish(),
@@ -18,7 +25,7 @@ const schema = z.object({
 export const deliveriesRouter = Router();
 
 deliveriesRouter.get("/", async (req, res) => {
-  res.json(await repo.list(pageOf(req)));
+  res.json(await repo.list({ ...pageOf(req), territory_id: territoryOf(req) }));
 });
 
 deliveriesRouter.patch("/:id", allow("manager", "courier"), async (req, res) => {

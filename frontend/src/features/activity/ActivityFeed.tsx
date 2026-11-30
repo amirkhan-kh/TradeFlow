@@ -38,7 +38,14 @@ const TONE = {
 };
 
 /** `user.updated` → `details.fields` values. */
-const FIELDS: Record<string, MsgKey> = { full_name: "To'liq ism", phone: "Telefon", email: "Email", region: "Hudud", monthly_plan: "Oylik reja" };
+const FIELDS: Record<string, MsgKey> = {
+  full_name: "To'liq ism",
+  phone: "Telefon",
+  email: "Email",
+  region: "Hudud",
+  territory_id: "territory_id",
+  monthly_plan: "Oylik reja",
+};
 
 export function describe(a: ActivityItem, t: T) {
   const d = a.details;

@@ -9,6 +9,7 @@ import { ROLE_KEYS, ROLES, type Role } from "@/shared/lib/roles";
 import { Button } from "@/shared/ui/Button";
 import { Field, Input } from "@/shared/ui/Field";
 import { PasswordInput } from "@/shared/ui/PasswordInput";
+import { TerritorySelect, type TerritoryOption } from "@/shared/ui/SearchSelect";
 import { Alert } from "@/shared/ui/States";
 import type { Staff } from "./types";
 
@@ -103,13 +104,24 @@ export function StaffForm({ initial, isSelf, onDone }: { initial?: Staff; isSelf
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
   const [created, setCreated] = useState<{ login: string; password: string }>();
+  const [territory, setTerritory] = useState<TerritoryOption | null>(
+    initial?.territory_id
+      ? { id: initial.territory_id, name: initial.territory_name ?? initial.region ?? "", code: null, active: true }
+      : null,
+  );
 
   if (created) return <Credentials {...created} onDone={onDone} />;
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
-    const body = { ...f, role, monthly_plan: role === "agent" ? Number(f.monthly_plan || 0) : 0 };
+    const body = {
+      ...f,
+      role,
+      monthly_plan: role === "agent" ? Number(f.monthly_plan || 0) : 0,
+      territory_id: territory?.id ?? null,
+      region: territory?.name || f.region || undefined,
+    };
     setSaving(true);
     setError(undefined);
     try {
@@ -170,7 +182,7 @@ export function StaffForm({ initial, isSelf, onDone }: { initial?: Staff; isSelf
         <Input name="email" type="email" placeholder={t("ism@kompaniya.uz")} defaultValue={initial?.email ?? ""} />
       </Field>
       <Field label={t("Hudud")}>
-        <Input name="region" placeholder={t("Toshkent")} defaultValue={initial?.region ?? ""} />
+        <TerritorySelect params={{ active: "true" }} name="territory_id" value={territory} onChange={setTerritory} />
       </Field>
       {role === "agent" && (
         <Field label={t("Oylik savdo rejasi, {cur}", { cur: currency() })}>

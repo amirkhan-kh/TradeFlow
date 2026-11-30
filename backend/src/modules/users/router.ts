@@ -1,8 +1,9 @@
 import { Router, type Request } from "express";
 import { z } from "zod";
 import { allow, ROLES } from "../../core/auth.js";
-import { idParam, notFound, parse } from "../../core/http.js";
+import { HttpError, idParam, notFound, parse } from "../../core/http.js";
 import { ipOf, recent } from "../activity/repository.js";
+import { activeName } from "../territories/repository.js";
 import * as repo from "./repository.js";
 import * as service from "./service.js";
 import { password, profileFields } from "./service.js";
@@ -11,8 +12,20 @@ const userSchema = z.object({
   ...profileFields,
   role: z.enum(ROLES),
   region: z.string().trim().max(120).optional(),
+  territory_id: z.coerce.number().int().positive().nullish(),
   monthly_plan: z.coerce.number().min(0).max(1e12).optional(),
 });
+
+async function withTerritory<T extends { region?: string; territory_id?: number | null }>(input: T) {
+  const territory_id = input.territory_id ?? null;
+  let region = input.region?.trim() || "";
+  if (territory_id != null) {
+    const name = await activeName(territory_id);
+    if (!name) throw new HttpError(422, "Hudud topilmadi yoki faol emas");
+    if (!region) region = name;
+  }
+  return { ...input, region: region || undefined, territory_id };
+}
 
 const createSchema = userSchema.extend({
   username: z
@@ -27,6 +40,7 @@ const listSchema = z.object({
   role: z.enum(ROLES).optional(),
   q: z.string().trim().optional(),
   status: z.enum(["active", "inactive"]).optional(),
+  territory_id: z.coerce.number().int().positive().optional(),
 });
 
 export const usersRouter = Router();
@@ -48,11 +62,11 @@ usersRouter.get("/:id", allow(), async (req, res) => {
 });
 
 usersRouter.post("/", allow(), async (req, res) => {
-  res.status(201).json(await service.create(parse(createSchema, req.body), actor(req)));
+  res.status(201).json(await service.create(await withTerritory(parse(createSchema, req.body)), actor(req)));
 });
 
 usersRouter.put("/:id", allow(), async (req, res) => {
-  res.json(await service.update(idParam(req), parse(userSchema, req.body), actor(req)));
+  res.json(await service.update(idParam(req), await withTerritory(parse(userSchema, req.body)), actor(req)));
 });
 
 usersRouter.post("/:id/password", allow(), async (req, res) => {

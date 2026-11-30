@@ -159,3 +159,24 @@ export function WarehouseSelect(props: Omit<Props<WarehouseOption>, "path" | "di
   const t = useT();
   return <SearchSelect<WarehouseOption> path="/warehouses" placeholder={t("Ombor qidiring…")} {...props} display={(w) => w.name} hint={(w) => `${w.code} · ${w.city}`} />;
 }
+
+export interface TerritoryOption {
+  id: number;
+  name: string;
+  code: string | null;
+  active: boolean;
+}
+
+/** Territory picker for clients, staff, and list filters. */
+export function TerritorySelect(props: Omit<Props<TerritoryOption>, "path" | "display" | "hint">) {
+  const t = useT();
+  return (
+    <SearchSelect<TerritoryOption>
+      path="/territories"
+      placeholder={t("Hudud qidiring…")}
+      {...props}
+      display={(row) => row.name}
+      hint={(row) => row.code ?? undefined}
+    />
+  );
+}

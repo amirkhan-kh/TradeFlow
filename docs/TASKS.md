@@ -30,6 +30,7 @@
 - [x] 3.2 Named tests (orders stock reservation, audit approve) — covered by `ORD-04`, `AUD-01..04` and API invariant specs.
 - [x] 3.3 Deploy — frontend on Vercel `https://trade-flow-one-psi.vercel.app` (root `frontend/`, `API_INTERNAL_URL`); API on Contabo VPS (`docker-compose.prod.yml`, Caddy HTTPS `https://api.13-140-202-159.sslip.io`). Login via Vercel 200, `/dashboard` 200. Backend updates: `git pull && docker compose -f docker-compose.prod.yml up -d --build` on the server.
 - [x] 3.3b Redeploy agent optimize (5.3b–5.6b) — GitHub `73374b3` + Contabo reset/rebuild + `GEMINI_API_KEY` synced; prod smoke: health 200, manager chat ×5 agents 200 (no tool-name leak), Insights findings stock/finance/sales/logistics/audit present.
+- [x] 3.3c Mobile parity handoff prompt — web so‘ngi holat (LLM + 5 agent + Insights + create_audit) vs mobile gap; **shared Contabo API** (`api.13-140-202-159.sslip.io`) first-class. Prompt: `docs/handoffs/mobile-parity-web-agents-prompt.md`. Mobile sessions: M7.0 auth patch → M7.2 Insights UI → M7.3 Assistant → M7.4 Contabo smoke (M7.1a local-only optional).
 - [ ] 3.4a–e Playwright suite: 105 tests (API, invariants, perf budget, all 15 dashboard screens, auth/roles, landing, resilience: 500/abort/slow/hung requests). Clean run `E2E_REPEAT=4` → 420/420, 0 flaky, 0 skipped. After the later `/login` changes + parallel landing redesign: auth/shell/landing ×3 → 113/114 (G-04 test race fixed, then 10/10); last full ×4 → 400/420 under an overloaded Colima VM (`EAI_AGAIN db` DNS errors, 500s, perf budget misses) — rerun on a quiet machine before calling it done.
   - handoff: bugs fixed on the way — courier/lead select snapped back until refetch (optimistic + `Alert`, lead PATCH error was unhandled); warehouse pickers truncated at `limit=200` (now `WarehouseSelect`, server search); proxy 500 `ECONNRESET` (backend `keepAliveTimeout` 65 s, Caddy keepalive 30 s); login form native GET could leak password pre-hydration (`method="post"`); `api()` 30 s timeout + Uzbek network error text. Seed: 530 products, 460 clients, 119 users, 4074 orders, 365 days.
 - [x] 4.1a i18n core: 5 languages (`uz`, `uz-Cyrl`, `ru`, `en`, `ky`) via `tf_lang` cookie. Frontend `shared/i18n` (uz text = key, typed dictionaries, `uz-Cyrl` by transliteration), language switcher in shell + `/login`, locale-aware `format`/`status`; translated: shell, login, dashboard overview, shared UI. Backend `core/i18n` (cookie / `x-lang` / `Accept-Language`), all ~55 API error messages translated in `errorHandler`. `I18N-01..03` × 3 green on the rebuilt backend (4.2 run).
@@ -86,4 +87,38 @@
   - prompt: `docs/handoffs/5.6b-logistics-agent-prompt.md`
   - scope: late/failed lists; courier load; filter kuryer/status/limit; Insights sample rows; smoke + «audit kechikkan»→audit regressiya. Write → 5.6c.
   - handoff: tools list_late/list_failed/courier_open_load + summary KPI; Insights aggregate+sample rows; smoke live Gemini OK; «audit kechikkan»→audit. Next 5.6c write action.
+- [x] 6.0 SalesDoc (Sales Doctor) product gap analysis + roadmap — video `flaviskg.salesdoc.io` vs TradeFlow; logistics-first phases; **no code**.
+  - handoff: full matrix + phases in `docs/handoffs/salesdoc-vs-tradeflow-gap.md`. Verdict: ~40–50% SalesDoc surface; TF ahead on WMS/AI/integrations/invariants; missing GPS/visits/photo/trips/lots/returns/territory catalogs/deep finance. Next implement: **6.0a** territories (or resume **2.2** visits if mobile-first).
+  - UI build prompt (all phases, copy-paste per session): `docs/handoffs/salesdoc-parity-ui-build-prompt.md`
+- [x] 6.0a Territories master + client/user FK (migrate free-text `region`); pickers + filters on orders/clients/agents.
+  - prompt: `docs/handoffs/salesdoc-parity-ui-build-prompt.md` → PHASE 0 / 6.0a
+  - handoff: migration `007_territories.sql` (table + backfill region→territories + FK). CRUD `/territories`. clients/users `territory_id`; list filters on clients/orders/deliveries/agents/users. UI `/dashboard/settings/territories`, TerritorySelect, shell nav. Typecheck FE+BE green. Smoke not run (API down; Need permit: docker rebuild). Next: **6.0b** geo lat/lng.
+- [x] 6.0b Geo: `lat`/`lng` on clients (optional warehouses); API + Clients UI.
+  - handoff: migration `008_geo.sql` (clients+warehouses lat/lng + pair CHECK). API create/update validates ranges + pair. ClientDetail geo edit modal; create form + warehouse form fields; map picker placeholder → 6.1e. Typecheck FE+BE green. Smoke not run (API down). Next: **6.0c** catalogs.
+- [x] 6.0c Catalogs: product category, client channel/type, rejection & return reasons — settings UI.
+  - handoff: migration `009_catalogs.sql` (5 catalog tables + seed + products.category_id + clients.channel_id). API `/catalogs/:type` CRUD. Products sync category text from FK; channels on clients. UI `/dashboard/settings/catalogs` tabs. Typecheck FE+BE green. Smoke not run. Next: **6.0d** company profile.
+- [x] 6.0d Company profile settings page.
+  - handoff: migration `010_company_profile.sql` singleton. GET/PATCH `/settings/company` (admin). UI `/dashboard/settings` + shell «Kompaniya». Typecheck FE+BE green. Smoke not run. Next: **6.1a** visits MVP (align **2.2**).
+- [x] 6.1a Field visits MVP (day plan, check-in, outcome) — align with **2.2** PWA.
+  - handoff: migration `011_visits.sql`. API GET/POST/PATCH `/visits` (plan bulk, checkin/complete/skip/fail). UI `/dashboard/visits` KPI+filters+plan modal. Agent scoped to own. Typecheck FE+BE green. Smoke not run (API down). Mobile **2.2** same API. Next: **6.1b** GPS presence.
+- [x] 6.1b GPS presence pings (battery, accuracy, online/waiting/offline/sleeping) + store.
+  - handoff: migration `012_agent_locations.sql`. POST `/agents/location` (agent/courier, 12/min). GET `/agents/locations` (manager+). Status derived from age (2m/15m/2h). UI stub `/dashboard/gps` list. Typecheck green. Smoke not run. Next: **6.1c** photo reports.
+- [~] 6.1c Photo reports (+ categories from 6.0c).
+- [ ] 6.1d Supervisor dashboard KPI cards: visit / GPS / photo / success %.
+- [ ] 6.1e Map monitor `/dashboard/gps` (Leaflet; agents + orders pins).
+- [ ] 6.2a Trips schema: `trips` + `trip_stops` (courier, vehicle, sequence, date).
+- [ ] 6.2b Trips UI: build from pending deliveries; on_route / done.
+- [ ] 6.2c AI route optimize for a trip (differentiator vs SalesDoc).
+- [ ] 6.2d Failed delivery → optional restock / return-to-warehouse (stock invariant).
+- [ ] 6.3a Warehouse docs: receipt / write-off / adjustment confirm workflow → `stock_movements`.
+- [ ] 6.3b Suppliers + returns to supplier.
+- [ ] 6.3c Lots/batches (+ optional FEFO); stock as-of-date report.
+- [ ] 6.3d Warehouse material / financial reports + pivot export (ties **2.3**).
+- [ ] 6.4a Order types: sale / shelf_return / exchange + reason FK.
+- [ ] 6.4b Return stock + balance rules; **6.4c** CSV import order statuses.
+- [ ] 6.5a Suppliers AP + supplier payments; **6.5b** expenses + simple P&L / cash movement.
+- [ ] 6.5c Debts-by-territory + AKB/OKB sales reports; **6.5d**=**2.3** PIVOT/Excel; **6.5e**=**2.1** Telegram akt.
+- [ ] 6.6a Multi-price lists; **6.6b** role KPI config + supervisor→agent hierarchy.
+- [ ] 6.6c Logistics agent write actions (assign courier / draft trip) after trips exist.
+- [ ] 6.6d Mobile parity visits/GPS/trips (`tradeflow-mobile` + Contabo API).
 

@@ -11,6 +11,7 @@ import { usePaged } from "@/shared/lib/usePaged";
 import { StatusBadge } from "@/shared/ui/Badge";
 import { Button } from "@/shared/ui/Button";
 import { Chips, KpiCard, PageHeader, Pagination, SearchInput, Table } from "@/shared/ui/Page";
+import { TerritorySelect, type TerritoryOption } from "@/shared/ui/SearchSelect";
 import { Alert, Empty, ErrorState, Loading } from "@/shared/ui/States";
 
 interface Delivery {
@@ -21,6 +22,7 @@ interface Delivery {
   total: number;
   client_name: string;
   region: string;
+  territory_name: string | null;
   address: string | null;
   phone: string | null;
   courier_id: number | null;
@@ -38,7 +40,10 @@ interface Summary {
 
 export function DeliveriesView({ initialStatus = "" }: { initialStatus?: string }) {
   const t = useT();
-  const list = usePaged<Delivery, Summary>("/deliveries", initialStatus);
+  const [territory, setTerritory] = useState<TerritoryOption | null>(null);
+  const list = usePaged<Delivery, Summary>("/deliveries", initialStatus, {
+    territory_id: territory ? String(territory.id) : undefined,
+  });
   const couriers = useApi<{ items: { id: number; full_name: string }[] }>("/users?role=courier&status=active");
   const [error, setError] = useState<string>();
   const [picked, setPicked] = useState<Record<number, number | null>>({});
@@ -92,7 +97,21 @@ export function DeliveriesView({ initialStatus = "" }: { initialStatus?: string 
             value={list.status}
             onChange={list.setStatus}
           />
-          <SearchInput value={list.q} onChange={list.setQ} placeholder={t("Buyurtma, mijoz, hudud…")} />
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="w-full sm:w-52">
+              <TerritorySelect
+                params={{ active: "true" }}
+                value={territory}
+                onChange={(v) => {
+                  setTerritory(v);
+                  list.setPage(1);
+                }}
+                placeholder={t("Barcha hududlar")}
+                aria-label={t("Hudud")}
+              />
+            </div>
+            <SearchInput value={list.q} onChange={list.setQ} placeholder={t("Buyurtma, mijoz, hudud…")} />
+          </div>
         </div>
         {list.error ? (
           <ErrorState message={list.error} onRetry={list.reload} />
@@ -113,7 +132,7 @@ export function DeliveriesView({ initialStatus = "" }: { initialStatus?: string 
                   </td>
                   <td>
                     <p className="font-medium text-ink-900">{d.client_name}</p>
-                    <p className="text-xs text-ink-500">{d.address ?? d.region}</p>
+                    <p className="text-xs text-ink-500">{d.address ?? d.territory_name ?? d.region}</p>
                   </td>
                   <td className="whitespace-nowrap text-ink-600">
                     <p className="tabular-nums">{t("{n} kg", { n: Number(d.weight_kg).toFixed(0) })}</p>

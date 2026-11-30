@@ -3,15 +3,20 @@
 import {
   Bot,
   Boxes,
+  Building2,
   ClipboardCheck,
   History,
   Inbox,
   LayoutDashboard,
   LogOut,
+  MapPinned,
+  Map as MapIcon,
   Menu,
+  Tags,
   MessageSquare,
   Package,
   Plug,
+  Route,
   ShoppingCart,
   Store,
   Truck,
@@ -46,6 +51,7 @@ const NAV = [
     title: "Savdo",
     items: [
       ["/dashboard/orders", "Buyurtmalar", ShoppingCart],
+      ["/dashboard/visits", "Tashriflar", Route],
       ["/dashboard/clients", "Mijozlar", Store],
       ["/dashboard/agents", "Savdo jamoasi", Users],
       ["/dashboard/leads", "Lidlar", Inbox],
@@ -64,6 +70,7 @@ const NAV = [
     title: "Logistika va moliya",
     items: [
       ["/dashboard/deliveries", "Yetkazib berish", Truck],
+      ["/dashboard/gps", "GPS", MapIcon],
       ["/dashboard/finance", "Moliya", Wallet],
     ],
   },
@@ -72,6 +79,9 @@ const NAV = [
     admin: true,
     items: [
       ["/dashboard/staff", "Xodimlar va rollar", UserCog],
+      ["/dashboard/settings", "Kompaniya", Building2],
+      ["/dashboard/settings/territories", "Hududlar", MapPinned],
+      ["/dashboard/settings/catalogs", "Kataloglar", Tags],
       ["/dashboard/activity", "Faoliyat jurnali", History],
       ["/dashboard/integrations", "Integratsiyalar", Plug],
     ],
@@ -99,7 +109,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
     window.location.href = "/login";
   }
 
-  const isActive = (href: string) => (href === "/dashboard" ? pathname === href : pathname.startsWith(href));
+  const isActive = (href: string) =>
+    href === "/dashboard" || href === "/dashboard/settings" ? pathname === href : pathname.startsWith(href);
   const user = data?.user;
 
   return (

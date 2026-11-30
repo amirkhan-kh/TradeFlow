@@ -21,18 +21,21 @@ export interface ItemRow {
   price: number;
 }
 
-export async function list({ page, limit, q, status }: PageQuery) {
+export async function list({ page, limit, q, status, territory_id }: PageQuery & { territory_id?: number }) {
   const where = `WHERE ($1::text IS NULL OR o.number ILIKE '%' || $1 || '%' OR c.name ILIKE '%' || $1 || '%')
-    AND ($2::text IS NULL OR o.status = $2)`;
-  const params = [q || null, status || null];
+    AND ($2::text IS NULL OR o.status = $2)
+    AND ($3::int IS NULL OR c.territory_id = $3)`;
+  const params = [q || null, status || null, territory_id ?? null];
   const [items, count, counts] = await Promise.all([
     pool.query(
-      `SELECT o.*, c.name AS client_name, c.region, u.full_name AS agent_name, w.name AS warehouse_name,
+      `SELECT o.*, c.name AS client_name, c.region, t.name AS territory_name,
+        u.full_name AS agent_name, w.name AS warehouse_name,
         (SELECT COUNT(*) FROM order_items i WHERE i.order_id = o.id)::int AS items_count
        FROM orders o JOIN clients c ON c.id = o.client_id
        JOIN warehouses w ON w.id = o.warehouse_id
        LEFT JOIN users u ON u.id = o.agent_id
-       ${where} ORDER BY o.created_at DESC LIMIT $3 OFFSET $4`,
+       LEFT JOIN territories t ON t.id = c.territory_id
+       ${where} ORDER BY o.created_at DESC LIMIT $4 OFFSET $5`,
       [...params, limit, (page - 1) * limit],
     ),
     pool.query(`SELECT COUNT(*) FROM orders o JOIN clients c ON c.id = o.client_id ${where}`, params),

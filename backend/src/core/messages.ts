@@ -121,6 +121,103 @@ export const MESSAGES: Record<string, Entry> = {
   "Didox integratsiyasi ulanmagan": { ru: "Интеграция Didox не подключена", en: "Didox integration is not connected", ky: "Didox интеграциясы туташтырылган эмес" },
   "Soliq bazasidan olinmadi: {reason}": { ru: "Не удалось получить из налоговой базы: {reason}", en: "Could not fetch from the tax registry: {reason}", ky: "Салык базасынан алынган жок: {reason}" },
 
+  // territories
+  "Hudud topilmadi": { ru: "Территория не найдена", en: "Territory not found", ky: "Аймак табылган жок" },
+  "Hudud topilmadi yoki faol emas": {
+    ru: "Территория не найдена или неактивна",
+    en: "Territory not found or inactive",
+    ky: "Аймак табылган жок же активдүү эмес",
+  },
+  "Hudud o'zini ota qila olmaydi": {
+    ru: "Территория не может быть родителем самой себе",
+    en: "A territory cannot be its own parent",
+    ky: "Аймак өзүнө ата боло албайт",
+  },
+  "Ota hudud topilmadi": { ru: "Родительская территория не найдена", en: "Parent territory not found", ky: "Ата аймак табылган жок" },
+  "Ota hudud faol emas": { ru: "Родительская территория неактивна", en: "Parent territory is inactive", ky: "Ата аймак активдүү эмес" },
+  "Bunday hudud kodi allaqachon mavjud": {
+    ru: "Такой код территории уже существует",
+    en: "This territory code already exists",
+    ky: "Мындай аймак коду мурунтан бар",
+  },
+  "Hudud yoki region majburiy": {
+    ru: "Территория или регион обязательны",
+    en: "Territory or region is required",
+    ky: "Аймак же регион милдеттүү",
+  },
+  "territory_id noto'g'ri": { ru: "Некорректный territory_id", en: "Invalid territory_id", ky: "territory_id туура эмес" },
+  "Kenglik va uzunlik juft bo'lishi kerak": {
+    ru: "Широта и долгота должны быть парой",
+    en: "Latitude and longitude must both be set or both empty",
+    ky: "Кеңдик жана узундук жуп болушу керек",
+  },
+  "Kenglik noto'g'ri": { ru: "Некорректная широта", en: "Invalid latitude", ky: "Кеңдик туура эмес" },
+  "Uzunlik noto'g'ri": { ru: "Некорректная долгота", en: "Invalid longitude", ky: "Узундук туура эмес" },
+  "Kenglik -90…90": { ru: "Широта −90…90", en: "Latitude −90…90", ky: "Кеңдик −90…90" },
+  "Uzunlik -180…180": { ru: "Долгота −180…180", en: "Longitude −180…180", ky: "Узундук −180…180" },
+  "Katalog turi topilmadi": { ru: "Тип каталога не найден", en: "Catalog type not found", ky: "Каталог түрү табылган жок" },
+  "Katalog yozuvi topilmadi": { ru: "Запись каталога не найдена", en: "Catalog entry not found", ky: "Каталог жазуусу табылган жок" },
+  "Bunday katalog yozuvi allaqachon mavjud": {
+    ru: "Такая запись каталога уже существует",
+    en: "This catalog entry already exists",
+    ky: "Мындай каталог жазуусу мурунтан бар",
+  },
+  "kind noto'g'ri": { ru: "Некорректный kind", en: "Invalid kind", ky: "kind туура эмес" },
+  "Kategoriya topilmadi yoki faol emas": {
+    ru: "Категория не найдена или неактивна",
+    en: "Category not found or inactive",
+    ky: "Категория табылган жок же активдүү эмес",
+  },
+  "Kategoriya majburiy": { ru: "Категория обязательна", en: "Category is required", ky: "Категория милдеттүү" },
+  "Kanal topilmadi yoki faol emas": {
+    ru: "Канал не найден или неактивен",
+    en: "Channel not found or inactive",
+    ky: "Канал табылган жок же активдүү эмес",
+  },
+  "Kompaniya profili topilmadi": {
+    ru: "Профиль компании не найден",
+    en: "Company profile not found",
+    ky: "Компания профили табылган жок",
+  },
+  "Tashrif topilmadi": { ru: "Визит не найден", en: "Visit not found", ky: "Баруу табылган жок" },
+  "Tashrif allaqachon yakunlangan": {
+    ru: "Визит уже завершён",
+    en: "Visit is already closed",
+    ky: "Баруу мурунтан эле аяктаган",
+  },
+  "Kamida bitta mijoz tanlang": {
+    ru: "Выберите хотя бы одного клиента",
+    en: "Select at least one client",
+    ky: "Жок дегенде бир кардарды тандаңыз",
+  },
+  "Sana noto'g'ri": { ru: "Некорректная дата", en: "Invalid date", ky: "Дата туура эмес" },
+  "agent_id noto'g'ri": { ru: "Некорректный agent_id", en: "Invalid agent_id", ky: "agent_id туура эмес" },
+  "Rad sababi topilmadi": { ru: "Причина отказа не найдена", en: "Refusal reason not found", ky: "Баш тартуу себеби табылган жок" },
+  "status noto'g'ri": { ru: "Некорректный status", en: "Invalid status", ky: "status туура эмес" },
+  "Faqat JPEG, PNG yoki WebP ruxsat etiladi": {
+    ru: "Разрешены только JPEG, PNG или WebP",
+    en: "Only JPEG, PNG or WebP are allowed",
+    ky: "Жалгыз JPEG, PNG же WebP уруксат",
+  },
+  "Rasm base64 noto'g'ri": { ru: "Некорректный base64 изображения", en: "Invalid image base64", ky: "Сүрөт base64 туура эмес" },
+  "Rasm bo'sh": { ru: "Пустое изображение", en: "Empty image", ky: "Сүрөт бош" },
+  "Rasm 2.5 MB dan katta": { ru: "Изображение больше 2.5 МБ", en: "Image larger than 2.5 MB", ky: "Сүрөт 2.5 МБ дан чоң" },
+  "Rasm majburiy": { ru: "Изображение обязательно", en: "Image is required", ky: "Сүрөт милдеттүү" },
+  "Rasm topilmadi": { ru: "Изображение не найдено", en: "Image not found", ky: "Сүрөт табылган жок" },
+  "Foto hisobot topilmadi": { ru: "Фотоотчёт не найден", en: "Photo report not found", ky: "Фото отчёт табылган жок" },
+  "Foto kategoriya topilmadi yoki faol emas": {
+    ru: "Категория фото не найдена или неактивна",
+    en: "Photo category not found or inactive",
+    ky: "Фото категория табылган жок же активдүү эмес",
+  },
+  "client_id noto'g'ri": { ru: "Некорректный client_id", en: "Invalid client_id", ky: "client_id туура эмес" },
+  "category_id noto'g'ri": { ru: "Некорректный category_id", en: "Invalid category_id", ky: "category_id туура эмес" },
+  "visit_id noto'g'ri": { ru: "Некорректный visit_id", en: "Invalid visit_id", ky: "visit_id туура эмес" },
+
+
+
+
+
   // warehouses, products, audits, leads
   "Ombor topilmadi": { ru: "Склад не найден", en: "Warehouse not found", ky: "Кампа табылган жок" },
   "Ombor topilmadi yoki faol emas": { ru: "Склад не найден или неактивен", en: "Warehouse not found or inactive", ky: "Кампа табылган жок же активдүү эмес" },

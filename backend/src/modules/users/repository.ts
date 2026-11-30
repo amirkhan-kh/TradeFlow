@@ -10,6 +10,7 @@ export interface UserRow {
   phone: string | null;
   email: string | null;
   region: string | null;
+  territory_id: number | null;
   monthly_plan: number;
   active: boolean;
   last_login_at: string | null;
@@ -26,6 +27,7 @@ export interface Profile {
 export interface UserInput extends Profile {
   role: Role;
   region?: string;
+  territory_id?: number | null;
   monthly_plan?: number;
 }
 
@@ -42,32 +44,34 @@ export async function findById(id: number, db: Db = pool, lock = false) {
 }
 
 /** Admin sees everyone; other roles get active users only (assignment dropdowns). */
-export async function list(f: { role?: string; q?: string; status?: string; activeOnly: boolean }) {
-  const { rows } = await pool.query<UserRow>(
-    `SELECT * FROM users
-     WHERE ($1::text IS NULL OR role = $1)
-       AND ($2::text IS NULL OR full_name ILIKE '%' || $2 || '%' OR username ILIKE '%' || $2 || '%' OR phone ILIKE '%' || $2 || '%')
-       AND ($3::text IS NULL OR ($3 = 'active' AND active) OR ($3 = 'inactive' AND NOT active))
-       AND (NOT $4 OR active)
-     ORDER BY active DESC, full_name`,
-    [f.role || null, f.q || null, f.status || null, f.activeOnly],
+export async function list(f: { role?: string; q?: string; status?: string; activeOnly: boolean; territory_id?: number }) {
+  const { rows } = await pool.query<UserRow & { territory_name: string | null }>(
+    `SELECT u.*, t.name AS territory_name FROM users u
+     LEFT JOIN territories t ON t.id = u.territory_id
+     WHERE ($1::text IS NULL OR u.role = $1)
+       AND ($2::text IS NULL OR u.full_name ILIKE '%' || $2 || '%' OR u.username ILIKE '%' || $2 || '%' OR u.phone ILIKE '%' || $2 || '%')
+       AND ($3::text IS NULL OR ($3 = 'active' AND u.active) OR ($3 = 'inactive' AND NOT u.active))
+       AND (NOT $4 OR u.active)
+       AND ($5::int IS NULL OR u.territory_id = $5)
+     ORDER BY u.active DESC, u.full_name`,
+    [f.role || null, f.q || null, f.status || null, f.activeOnly, f.territory_id ?? null],
   );
-  return rows.map(toPublic);
+  return rows.map(({ password_hash: _, token_version: __, ...u }) => u);
 }
 
 export async function insert(db: Db, u: UserInput & { username: string; password_hash: string }) {
   const { rows } = await db.query<UserRow>(
-    `INSERT INTO users (username, password_hash, full_name, role, phone, email, region, monthly_plan, password_changed_at)
-     VALUES (lower($1),$2,$3,$4,$5,$6,$7,$8, now()) RETURNING *`,
-    [u.username, u.password_hash, u.full_name, u.role, u.phone || null, u.email || null, u.region || null, u.monthly_plan ?? 0],
+    `INSERT INTO users (username, password_hash, full_name, role, phone, email, region, territory_id, monthly_plan, password_changed_at)
+     VALUES (lower($1),$2,$3,$4,$5,$6,$7,$8,$9, now()) RETURNING *`,
+    [u.username, u.password_hash, u.full_name, u.role, u.phone || null, u.email || null, u.region || null, u.territory_id ?? null, u.monthly_plan ?? 0],
   );
   return rows[0];
 }
 
 export async function update(db: Db, id: number, u: UserInput) {
   const { rows } = await db.query<UserRow>(
-    `UPDATE users SET full_name=$2, role=$3, phone=$4, email=$5, region=$6, monthly_plan=$7 WHERE id=$1 RETURNING *`,
-    [id, u.full_name, u.role, u.phone || null, u.email || null, u.region || null, u.monthly_plan ?? 0],
+    `UPDATE users SET full_name=$2, role=$3, phone=$4, email=$5, region=$6, territory_id=$7, monthly_plan=$8 WHERE id=$1 RETURNING *`,
+    [id, u.full_name, u.role, u.phone || null, u.email || null, u.region || null, u.territory_id ?? null, u.monthly_plan ?? 0],
   );
   return rows[0];
 }

@@ -1,10 +1,13 @@
 "use client";
 
 import { MapPin, Phone, Store, TrendingDown, TrendingUp } from "lucide-react";
+import { useState } from "react";
 import { useT } from "@/shared/i18n/I18nProvider";
+import { qs } from "@/shared/lib/api";
 import { currency, fmtCompact, fmtMoney, pctChange } from "@/shared/lib/format";
 import { useApi } from "@/shared/lib/useApi";
 import { PageHeader, Table } from "@/shared/ui/Page";
+import { TerritorySelect, type TerritoryOption } from "@/shared/ui/SearchSelect";
 import { ErrorState, Skeleton } from "@/shared/ui/States";
 
 interface Agent {
@@ -12,6 +15,7 @@ interface Agent {
   full_name: string;
   phone: string | null;
   region: string | null;
+  territory_name: string | null;
   monthly_plan: number;
   revenue_month: number;
   revenue_prev_month: number;
@@ -32,7 +36,10 @@ interface Courier {
 
 export function AgentsView() {
   const t = useT();
-  const { data, error, loading, reload } = useApi<{ agents: Agent[]; couriers: Courier[] }>("/agents");
+  const [territory, setTerritory] = useState<TerritoryOption | null>(null);
+  const { data, error, loading, reload } = useApi<{ agents: Agent[]; couriers: Courier[] }>(
+    `/agents${qs({ territory_id: territory?.id })}`,
+  );
   if (error) return <ErrorState message={error} onRetry={reload} />;
 
   const now = new Date();
@@ -40,7 +47,21 @@ export function AgentsView() {
 
   return (
     <div className="animate-rise space-y-6">
-      <PageHeader title={t("Savdo jamoasi")} description={t("Oylik reja bajarilishi. Bugungi kutilgan sur'at: {n}%", { n: expected.toFixed(0) })} />
+      <PageHeader
+        title={t("Savdo jamoasi")}
+        description={t("Oylik reja bajarilishi. Bugungi kutilgan sur'at: {n}%", { n: expected.toFixed(0) })}
+        actions={
+          <div className="w-full sm:w-56">
+            <TerritorySelect
+              params={{ active: "true" }}
+              value={territory}
+              onChange={setTerritory}
+              placeholder={t("Barcha hududlar")}
+              aria-label={t("Hudud")}
+            />
+          </div>
+        }
+      />
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {loading && !data
@@ -60,7 +81,7 @@ export function AgentsView() {
                       <h2 className="truncate font-bold text-ink-900">{a.full_name}</h2>
                       <p className="flex items-center gap-3 text-xs text-ink-500">
                         <span className="flex items-center gap-1">
-                          <MapPin className="size-3" /> {a.region}
+                          <MapPin className="size-3" /> {a.territory_name ?? a.region}
                         </span>
                         <span className="flex items-center gap-1">
                           <Phone className="size-3" /> {a.phone}

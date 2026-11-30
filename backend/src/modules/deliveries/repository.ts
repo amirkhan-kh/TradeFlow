@@ -37,20 +37,22 @@ export async function update(
   return rows[0];
 }
 
-export async function list({ page, limit, q, status }: PageQuery) {
+export async function list({ page, limit, q, status, territory_id }: PageQuery & { territory_id?: number }) {
   const where = `WHERE ($1::text IS NULL OR o.number ILIKE '%' || $1 || '%' OR c.name ILIKE '%' || $1 || '%' OR c.region ILIKE '%' || $1 || '%')
-    AND ($2::text IS NULL OR d.status = $2)`;
-  const params = [q || null, status || null];
+    AND ($2::text IS NULL OR d.status = $2)
+    AND ($3::int IS NULL OR c.territory_id = $3)`;
+  const params = [q || null, status || null, territory_id ?? null];
   const [items, count, summary] = await Promise.all([
     pool.query(
       `SELECT d.*, o.number AS order_number, o.total, c.name AS client_name, c.region, c.address, c.phone,
-         u.full_name AS courier_name, w.name AS warehouse_name,
+         t.name AS territory_name, u.full_name AS courier_name, w.name AS warehouse_name,
          (SELECT COALESCE(SUM(i.quantity * p.weight_kg),0) FROM order_items i JOIN products p ON p.id = i.product_id WHERE i.order_id = o.id) AS weight_kg
        FROM deliveries d JOIN orders o ON o.id = d.order_id JOIN clients c ON c.id = o.client_id
        JOIN warehouses w ON w.id = o.warehouse_id LEFT JOIN users u ON u.id = d.courier_id
+       LEFT JOIN territories t ON t.id = c.territory_id
        ${where}
        ORDER BY CASE d.status WHEN 'on_route' THEN 0 WHEN 'pending' THEN 1 WHEN 'failed' THEN 2 ELSE 3 END, d.scheduled_at DESC, d.id DESC
-       LIMIT $3 OFFSET $4`,
+       LIMIT $4 OFFSET $5`,
       [...params, limit, (page - 1) * limit],
     ),
     pool.query(

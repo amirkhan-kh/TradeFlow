@@ -1,13 +1,15 @@
 import { Router } from "express";
 import { z } from "zod";
 import { allow } from "../../core/auth.js";
-import { idParam, notFound, pageOf, parse } from "../../core/http.js";
+import { HttpError, idParam, notFound, pageOf, parse } from "../../core/http.js";
+import { activeProductCategoryName } from "../catalogs/repository.js";
 import * as repo from "./repository.js";
 
 const schema = z.object({
   sku: z.string().trim().min(2).max(40),
   name: z.string().trim().min(2),
-  category: z.string().trim().min(2),
+  category: z.string().trim().min(2).optional(),
+  category_id: z.coerce.number().int().positive().nullish(),
   unit: z.string().trim().default("dona"),
   weight_kg: z.coerce.number().min(0).default(0),
   price: z.coerce.number().min(0),
@@ -20,6 +22,18 @@ const schema = z.object({
   vat_rate: z.coerce.number().min(0).max(100).default(12),
 });
 
+async function withCategory(input: z.infer<typeof schema>) {
+  let category = input.category?.trim() || "";
+  let category_id = input.category_id ?? null;
+  if (category_id != null) {
+    const name = await activeProductCategoryName(category_id);
+    if (!name) throw new HttpError(422, "Kategoriya topilmadi yoki faol emas");
+    category = name;
+  }
+  if (category.length < 2) throw new HttpError(422, "Kategoriya majburiy");
+  return { ...input, category, category_id };
+}
+
 export const productsRouter = Router();
 
 productsRouter.get("/", async (req, res) => {
@@ -31,11 +45,11 @@ productsRouter.get("/categories", async (_req, res) => {
 });
 
 productsRouter.post("/", allow("manager"), async (req, res) => {
-  res.status(201).json(await repo.insert(parse(schema, req.body)));
+  res.status(201).json(await repo.insert(await withCategory(parse(schema, req.body))));
 });
 
 productsRouter.put("/:id", allow("manager"), async (req, res) => {
-  const item = await repo.update(idParam(req), parse(schema, req.body));
+  const item = await repo.update(idParam(req), await withCategory(parse(schema, req.body)));
   if (!item) throw notFound("Tovar topilmadi");
   res.json(item);
 });

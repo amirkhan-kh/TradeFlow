@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { MapPin, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { useT } from "@/shared/i18n/I18nProvider";
@@ -12,6 +12,7 @@ import { Button } from "@/shared/ui/Button";
 import { Field, Input, Select } from "@/shared/ui/Field";
 import { Modal } from "@/shared/ui/Modal";
 import { Chips, PageHeader, Pagination, SearchInput, Table } from "@/shared/ui/Page";
+import { TerritorySelect, type TerritoryOption } from "@/shared/ui/SearchSelect";
 import { Alert, Empty, ErrorState, Loading } from "@/shared/ui/States";
 
 interface Client {
@@ -20,6 +21,7 @@ interface Client {
   owner_name: string | null;
   phone: string | null;
   region: string;
+  territory_name: string | null;
   segment: string;
   agent_name: string | null;
   credit_limit: number;
@@ -31,7 +33,8 @@ const SEGMENT = { A: "bg-brand-600 text-white", B: "bg-brand-100 text-brand-800"
 
 export function ClientsList({ initialStatus = "" }: { initialStatus?: string }) {
   const t = useT();
-  const list = usePaged<Client>("/clients", initialStatus);
+  const [territory, setTerritory] = useState<TerritoryOption | null>(null);
+  const list = usePaged<Client>("/clients", initialStatus, { territory_id: territory ? String(territory.id) : undefined });
   const [open, setOpen] = useState(false);
 
   return (
@@ -59,7 +62,21 @@ export function ClientsList({ initialStatus = "" }: { initialStatus?: string }) 
             value={list.status}
             onChange={list.setStatus}
           />
-          <SearchInput value={list.q} onChange={list.setQ} placeholder={t("Nomi, telefon, hudud…")} />
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="w-full sm:w-52">
+              <TerritorySelect
+                params={{ active: "true" }}
+                value={territory}
+                onChange={(v) => {
+                  setTerritory(v);
+                  list.setPage(1);
+                }}
+                placeholder={t("Barcha hududlar")}
+                aria-label={t("Hudud")}
+              />
+            </div>
+            <SearchInput value={list.q} onChange={list.setQ} placeholder={t("Nomi, telefon, hudud…")} />
+          </div>
         </div>
         {list.error ? (
           <ErrorState message={list.error} onRetry={list.reload} />
@@ -85,7 +102,7 @@ export function ClientsList({ initialStatus = "" }: { initialStatus?: string }) 
                     <td>
                       <span className={`grid size-7 place-items-center rounded-lg text-xs font-extrabold ${SEGMENT[c.segment]}`}>{c.segment}</span>
                     </td>
-                    <td className="text-ink-600">{c.region}</td>
+                    <td className="text-ink-600">{c.territory_name ?? c.region}</td>
                     <td className="text-ink-600">{c.agent_name ?? "—"}</td>
                     <td className="w-56">
                       <div className="flex justify-between text-xs">
@@ -123,10 +140,12 @@ export function ClientsList({ initialStatus = "" }: { initialStatus?: string }) 
 function ClientForm({ onDone }: { onDone: () => void }) {
   const t = useT();
   const agents = useApi<{ items: { id: number; full_name: string; region: string }[] }>("/users?role=agent&status=active");
+  const channels = useApi<{ items: { id: number; name: string }[] }>("/catalogs/client-channels?active=true&limit=200");
   const form = useRef<HTMLFormElement>(null);
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
   const [looking, setLooking] = useState(false);
+  const [territory, setTerritory] = useState<TerritoryOption | null>(null);
 
   async function lookup() {
     const el = form.current!.elements as unknown as Record<"inn" | "name" | "owner_name" | "address", HTMLInputElement>;
@@ -149,7 +168,18 @@ function ClientForm({ onDone }: { onDone: () => void }) {
     const f = Object.fromEntries(new FormData(e.currentTarget));
     setSaving(true);
     try {
-      await api("/clients", { method: "POST", json: { ...f, agent_id: f.agent_id || null } });
+      await api("/clients", {
+        method: "POST",
+        json: {
+          ...f,
+          agent_id: f.agent_id || null,
+          territory_id: territory?.id ?? null,
+          channel_id: f.channel_id || null,
+          region: territory?.name || f.region || undefined,
+          lat: f.lat === "" || f.lat == null ? null : Number(f.lat),
+          lng: f.lng === "" || f.lng == null ? null : Number(f.lng),
+        },
+      });
       onDone();
     } catch (err) {
       setError((err as Error).message);
@@ -177,11 +207,32 @@ function ClientForm({ onDone }: { onDone: () => void }) {
         <Input name="phone" type="tel" placeholder="+998 …" />
       </Field>
       <Field label={t("Hudud")}>
-        <Input name="region" required placeholder={t("Toshkent")} />
+        <TerritorySelect params={{ active: "true" }} name="territory_id" required value={territory} onChange={setTerritory} />
+      </Field>
+      <Field label={t("Kanal")}>
+        <Select name="channel_id" defaultValue="">
+          <option value="">{t("Tanlang")}</option>
+          {channels.data?.items.map((ch) => (
+            <option key={ch.id} value={ch.id}>
+              {ch.name}
+            </option>
+          ))}
+        </Select>
       </Field>
       <Field label={t("Manzil")} className="sm:col-span-2">
         <Input name="address" />
       </Field>
+      <Field label={t("Kenglik")}>
+        <Input name="lat" type="number" step="any" min={-90} max={90} placeholder="41.3111" />
+      </Field>
+      <Field label={t("Uzunlik")}>
+        <Input name="lng" type="number" step="any" min={-180} max={180} placeholder="69.2797" />
+      </Field>
+      <div className="sm:col-span-2">
+        <Button type="button" variant="secondary" disabled title={t("Xarita tanlash 6.1e da ochiladi")}>
+          <MapPin className="size-4" /> {t("Xaritada belgilash")}
+        </Button>
+      </div>
       <Field label={t("Segment")}>
         <Select name="segment" defaultValue="B">
           <option value="A">{t("A — yirik")}</option>

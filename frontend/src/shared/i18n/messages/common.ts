@@ -39,6 +39,7 @@ export const common = {
   Yuklangan: { ru: "Отгружен", en: "Shipped", ky: "Жүктөлгөн" },
   Yetkazildi: { ru: "Доставлен", en: "Delivered", ky: "Жеткирилди" },
   "Bekor qilingan": { ru: "Отменён", en: "Cancelled", ky: "Жокко чыгарылган" },
+  Qaytarildi: { ru: "Возвращён", en: "Returned", ky: "Кайтарылды" },
   // deliveries
   Kutilmoqda: { ru: "Ожидает", en: "Pending", ky: "Күтүүдө" },
   "Yo'lda": { ru: "В пути", en: "On the way", ky: "Жолдо" },

@@ -46,4 +46,37 @@ export const dashboard = {
   Sotuv: { ru: "Продажи", en: "Sales", ky: "Сатуу" },
   Undirilgan: { ru: "Собрано", en: "Collected", ky: "Өндүрүлгөн" },
   Tushum: { ru: "Выручка", en: "Revenue", ky: "Киреше" },
+  "Maydon KPI": { ru: "Полевые KPI", en: "Field KPIs", ky: "Талаа KPI" },
+  "Tashrif reja %": { ru: "План визитов %", en: "Visit plan %", ky: "Баруу планы %" },
+  "Muvaffaqiyatli tashrif %": { ru: "Успешные визиты %", en: "Successful visits %", ky: "Ийгиликтүү баруу %" },
+  "GPS tashrif %": { ru: "GPS визиты %", en: "GPS visits %", ky: "GPS баруу %" },
+  "Foto hisobot %": { ru: "Фотоотчёты %", en: "Photo reports %", ky: "Фото отчёт %" },
+  "Kunlik sotuv": { ru: "Продажи за день", en: "Day sales", ky: "Күндүк сатуу" },
+  "fakt {done} / reja {plan}": {
+    ru: "факт {done} / план {plan}",
+    en: "fact {done} / plan {plan}",
+    ky: "факт {done} / план {plan}",
+  },
+  "yopilganlardan {done}/{closed}": {
+    ru: "из закрытых {done}/{closed}",
+    en: "{done}/{closed} of closed",
+    ky: "жабылгандан {done}/{closed}",
+  },
+  "GPS check-in {n}/{plan}": {
+    ru: "GPS check-in {n}/{plan}",
+    en: "GPS check-in {n}/{plan}",
+    ky: "GPS check-in {n}/{plan}",
+  },
+  "foto bor {n}/{plan}": {
+    ru: "с фото {n}/{plan}",
+    en: "with photo {n}/{plan}",
+    ky: "фото бар {n}/{plan}",
+  },
+  "Kategoriya ulushi — 90 kun": {
+    ru: "Доля категорий — 90 дней",
+    en: "Category share — 90 days",
+    ky: "Категория үлүшү — 90 күн",
+  },
+  Ulush: { ru: "Доля", en: "Share", ky: "Үлүш" },
+  "Barcha holatlar": { ru: "Все статусы", en: "All statuses", ky: "Бардык абалдар" },
 } satisfies Messages;

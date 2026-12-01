@@ -4,8 +4,12 @@ import {
   ArrowRight,
   Bot,
   Boxes,
+  Camera,
+  Check,
   ClipboardCheck,
+  ClipboardList,
   HandCoins,
+  MapPinned,
   ShoppingCart,
   TriangleAlert,
   Truck,
@@ -13,18 +17,38 @@ import {
   Warehouse,
 } from "lucide-react";
 import Link from "next/link";
+import { useMemo, useState } from "react";
 import { useT } from "@/shared/i18n/I18nProvider";
 import { fmtCompact, fmtCompactMoney, fmtDate, fmtMoney, fmtNum, pctChange } from "@/shared/lib/format";
 import { statusOf } from "@/shared/lib/status";
 import { useApi } from "@/shared/lib/useApi";
 import { StatusBadge } from "@/shared/ui/Badge";
-import { KpiCard, PageHeader } from "@/shared/ui/Page";
+import { Input } from "@/shared/ui/Field";
+import { Chips, KpiCard, PageHeader } from "@/shared/ui/Page";
+import { TerritorySelect, type TerritoryOption } from "@/shared/ui/SearchSelect";
 import { Empty, ErrorState, Skeleton } from "@/shared/ui/States";
 import type { InsightsData } from "../insights/types";
 import { DailyChart, Donut, FlowChart, PALETTE, SalesChart } from "./Charts";
 
+interface FieldKpi {
+  date: string;
+  territory_id: number | null;
+  status: string | null;
+  visits_plan: number;
+  visits_done: number;
+  visits_closed: number;
+  visits_gps: number;
+  visits_with_photo: number;
+  visits_plan_pct: number | null;
+  successful_visits_pct: number | null;
+  gps_visits_pct: number | null;
+  photo_reports_pct: number | null;
+  day_order_total: number;
+}
+
 interface DashboardData {
   kpi: Record<string, number>;
+  field: FieldKpi;
   flow: { month: string; inbound: number; outbound: number }[];
   sales: { month: string; revenue: number; collected: number }[];
   daily: { day: string; revenue: number; orders: number }[];
@@ -58,20 +82,110 @@ function More({ href }: { href: string }) {
   );
 }
 
+function todayIso() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function pctLabel(v: number | null) {
+  return v != null ? `${v}%` : "—";
+}
+
 export function Overview() {
   const t = useT();
-  const { data, error, loading, reload } = useApi<DashboardData>("/dashboard");
+  const [date, setDate] = useState(todayIso);
+  const [territory, setTerritory] = useState<TerritoryOption | null>(null);
+  const [visitStatus, setVisitStatus] = useState("");
+
+  const path = useMemo(() => {
+    const q = new URLSearchParams();
+    if (date) q.set("date", date);
+    if (territory?.id) q.set("territory_id", String(territory.id));
+    if (visitStatus) q.set("status", visitStatus);
+    const qs = q.toString();
+    return qs ? `/dashboard?${qs}` : "/dashboard";
+  }, [date, territory?.id, visitStatus]);
+
+  const { data, error, loading, reload } = useApi<DashboardData>(path);
   const insights = useApi<InsightsData>("/insights");
 
   if (error) return <ErrorState message={error} onRetry={reload} />;
 
   const k = data?.kpi;
+  const field = data?.field;
   const urgent = insights.data?.agents.flatMap((a) => a.findings.map((f) => ({ ...f, agent: a.name }))).filter((f) => f.severity === "high").slice(0, 4);
   const maxProduct = Math.max(...(data?.topProducts.map((p) => p.revenue) ?? [1]));
+  const catTotal = data?.categories.reduce((s, c) => s + Number(c.revenue), 0) || 0;
 
   return (
     <div className="animate-rise space-y-6">
       <PageHeader title={t("Dashboard")} description={t("Boshqaruv paneli — biznesingizning bugungi holati")} />
+
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <p className="text-sm font-semibold text-ink-700">{t("Maydon KPI")}</p>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label={t("Sana")} className="w-full sm:w-44" />
+          <div className="w-full sm:w-52">
+            <TerritorySelect
+              params={{ active: "true" }}
+              value={territory}
+              onChange={setTerritory}
+              placeholder={t("Barcha hududlar")}
+              aria-label={t("Hudud")}
+            />
+          </div>
+        </div>
+      </div>
+
+      <Chips
+        options={[
+          { value: "", label: t("Barcha holatlar") },
+          { value: "planned", label: t(statusOf("planned").label) },
+          { value: "done", label: t(statusOf("done").label) },
+          { value: "skipped", label: t(statusOf("skipped").label) },
+          { value: "failed", label: t(statusOf("failed").label) },
+        ]}
+        value={visitStatus}
+        onChange={setVisitStatus}
+      />
+
+      {loading || !field ? (
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+          {Array.from({ length: 5 }, (_, i) => (
+            <Skeleton key={i} className="h-32" />
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+          <KpiCard
+            label={t("Tashrif reja %")}
+            value={pctLabel(field.visits_plan_pct)}
+            icon={ClipboardList}
+            tone="navy"
+            hint={t("fakt {done} / reja {plan}", { done: field.visits_done, plan: field.visits_plan })}
+          />
+          <KpiCard
+            label={t("Muvaffaqiyatli tashrif %")}
+            value={pctLabel(field.successful_visits_pct)}
+            icon={Check}
+            hint={t("yopilganlardan {done}/{closed}", { done: field.visits_done, closed: field.visits_closed })}
+          />
+          <KpiCard
+            label={t("GPS tashrif %")}
+            value={pctLabel(field.gps_visits_pct)}
+            icon={MapPinned}
+            tone="amber"
+            hint={t("GPS check-in {n}/{plan}", { n: field.visits_gps, plan: field.visits_plan })}
+          />
+          <KpiCard
+            label={t("Foto hisobot %")}
+            value={pctLabel(field.photo_reports_pct)}
+            icon={Camera}
+            tone={field.photo_reports_pct != null && field.photo_reports_pct < 50 ? "red" : "brand"}
+            hint={t("foto bor {n}/{plan}", { n: field.visits_with_photo, plan: field.visits_plan })}
+          />
+          <KpiCard label={t("Kunlik sotuv")} value={fmtCompact(field.day_order_total)} icon={ShoppingCart} tone="navy" hint={fmtMoney(field.day_order_total)} />
+        </div>
+      )}
 
       {loading || !k ? (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -180,23 +294,55 @@ export function Overview() {
             </>
           )}
         </Panel>
-        <Panel title={t("Kam qoldiq ogohlantirishi")} action={<More href="/dashboard/stock" />}>
-          {data && data.lowStock.length === 0 && <Empty title={t("Hammasi joyida")} hint={t("Minimumdan past qoldiq yo'q")} />}
-          <ul className="divide-y divide-ink-100">
-            {data?.lowStock.map((s) => (
-              <li key={s.sku + s.warehouse_name} className="flex items-center justify-between gap-3 py-2.5">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-ink-900">{s.name}</p>
-                  <p className="text-xs text-ink-500">{s.warehouse_name}</p>
-                </div>
-                <span className={`shrink-0 rounded-lg px-2 py-1 text-xs font-bold ${s.available <= 0 ? "bg-red-50 text-red-600" : "bg-amber-50 text-amber-700"}`}>
-                  {fmtNum(s.available)} / {s.min_stock}
-                </span>
-              </li>
-            ))}
-          </ul>
+        <Panel title={t("Kategoriya ulushi — 90 kun")}>
+          {!data?.categories.length ? (
+            <Empty title={t("Hammasi joyida")} hint={t("Minimumdan past qoldiq yo'q")} />
+          ) : (
+            <>
+              <Donut data={data.categories} nameKey="category" valueKey="revenue" money />
+              <div className="-mx-1 mt-2 overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-y border-ink-100 text-left text-xs text-ink-500 uppercase">
+                      <th className="px-1 py-2 font-semibold">{t("Kategoriya")}</th>
+                      <th className="px-1 py-2 font-semibold">{t("Tushum")}</th>
+                      <th className="px-1 py-2 font-semibold">{t("Ulush")}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-ink-100">
+                    {data.categories.slice(0, 8).map((c) => (
+                      <tr key={c.category}>
+                        <td className="px-1 py-2 font-medium text-ink-800">{c.category || "—"}</td>
+                        <td className="px-1 py-2 tabular-nums text-ink-900">{fmtCompact(c.revenue)}</td>
+                        <td className="px-1 py-2 tabular-nums text-ink-600">
+                          {catTotal ? `${Math.round((Number(c.revenue) / catTotal) * 100)}%` : "—"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </Panel>
       </div>
+
+      <Panel title={t("Kam qoldiq ogohlantirishi")} action={<More href="/dashboard/stock" />}>
+        {data && data.lowStock.length === 0 && <Empty title={t("Hammasi joyida")} hint={t("Minimumdan past qoldiq yo'q")} />}
+        <ul className="grid gap-x-6 divide-y divide-ink-100 sm:grid-cols-2 sm:divide-y-0 md:grid-cols-3">
+          {data?.lowStock.map((s) => (
+            <li key={s.sku + s.warehouse_name} className="flex items-center justify-between gap-3 border-ink-100 py-2.5 sm:border-t">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-ink-900">{s.name}</p>
+                <p className="text-xs text-ink-500">{s.warehouse_name}</p>
+              </div>
+              <span className={`shrink-0 rounded-lg px-2 py-1 text-xs font-bold ${s.available <= 0 ? "bg-red-50 text-red-600" : "bg-amber-50 text-amber-700"}`}>
+                {fmtNum(s.available)} / {s.min_stock}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Panel>
 
       <div className="grid gap-6 xl:grid-cols-5">
         <Panel title={t("Audit oqimi")} className="xl:col-span-3" action={<More href="/dashboard/audits" />}>

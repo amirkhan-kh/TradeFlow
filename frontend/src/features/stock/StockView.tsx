@@ -5,16 +5,17 @@ import { useState } from "react";
 import { useT } from "@/shared/i18n/I18nProvider";
 import { trData } from "@/shared/i18n/translate";
 import { api } from "@/shared/lib/api";
-import { fmtDate, fmtNum } from "@/shared/lib/format";
+import { dayLabel, fmtDate, fmtNum } from "@/shared/lib/format";
 import { useApi } from "@/shared/lib/useApi";
 import { usePaged } from "@/shared/lib/usePaged";
 import { StatusBadge } from "@/shared/ui/Badge";
-import { Button } from "@/shared/ui/Button";
+import { Button, ButtonLink } from "@/shared/ui/Button";
 import { Field, Input, Textarea } from "@/shared/ui/Field";
 import { Modal } from "@/shared/ui/Modal";
 import { Chips, PageHeader, Pagination, SearchInput, Table } from "@/shared/ui/Page";
 import { SearchSelect, WarehouseSelect, type WarehouseOption } from "@/shared/ui/SearchSelect";
 import { Alert, Empty, ErrorState, Loading } from "@/shared/ui/States";
+import { AsOfPanel, LotsPanel } from "./StockLook";
 
 interface StockRow {
   warehouse_id: number;
@@ -41,12 +42,14 @@ interface Movement {
   warehouse_name: string;
   to_warehouse_name: string | null;
   user_name: string | null;
+  lot_code: string | null;
+  expires_at: string | null;
 }
 type MoveType = "in" | "out" | "transfer";
 
 export function StockView({ initialWarehouse, initialLow }: { initialWarehouse?: string; initialLow?: boolean }) {
   const t = useT();
-  const [tab, setTab] = useState<"stock" | "moves">("stock");
+  const [tab, setTab] = useState<"stock" | "moves" | "lots" | "asof">("stock");
   // `undefined` = untouched, so the `?warehouse_id=` deep link stays in effect until the user picks.
   const [picked, setPicked] = useState<WarehouseOption | null>();
   const [low, setLow] = useState(Boolean(initialLow));
@@ -65,6 +68,12 @@ export function StockView({ initialWarehouse, initialLow }: { initialWarehouse?:
         description={t("Bo'sh qoldiq = jami − buyurtmalar uchun band qilingan")}
         actions={
           <>
+            <ButtonLink href="/dashboard/reports" variant="secondary">
+              {t("Hisobotlar")}
+            </ButtonLink>
+            <ButtonLink href="/dashboard/warehouse-docs" variant="secondary">
+              {t("Hujjatlar")}
+            </ButtonLink>
             <Button variant="secondary" onClick={() => setMove("in")}>
               <ArrowDownLeft className="size-4 text-brand-600" /> {t("Kirim")}
             </Button>
@@ -82,10 +91,12 @@ export function StockView({ initialWarehouse, initialLow }: { initialWarehouse?:
           <Chips
             options={[
               { value: "stock", label: t("Qoldiqlar") },
+              { value: "lots", label: t("Partiyalar") },
+              { value: "asof", label: t("Qoldiq sana bo'yicha") },
               { value: "moves", label: t("Harakatlar tarixi") },
             ]}
             value={tab}
-            onChange={setTab}
+            onChange={(value) => setTab(value as "stock" | "moves" | "lots" | "asof")}
           />
           <div className="lg:w-56">
             <WarehouseSelect aria-label={t("Ombor")} placeholder={t("Barcha omborlar")} value={warehouse} onChange={setPicked} />
@@ -117,7 +128,11 @@ export function StockView({ initialWarehouse, initialLow }: { initialWarehouse?:
           )}
         </div>
 
-        {tab === "stock" ? (
+        {tab === "lots" ? (
+          <LotsPanel warehouseId={warehouseId} />
+        ) : tab === "asof" ? (
+          <AsOfPanel warehouseId={warehouseId} />
+        ) : tab === "stock" ? (
           stock.error ? (
             <ErrorState message={stock.error} onRetry={stock.reload} />
           ) : stock.loading && !stock.data ? (
@@ -172,7 +187,15 @@ export function StockView({ initialWarehouse, initialLow }: { initialWarehouse?:
                   <td>
                     <StatusBadge status={m.type} />
                   </td>
-                  <td className="font-medium text-ink-900">{m.product_name}</td>
+                  <td className="font-medium text-ink-900">
+                    {m.product_name}
+                    {m.lot_code && (
+                      <p className="text-xs text-ink-400">
+                        {m.lot_code}
+                        {m.expires_at ? ` · ${dayLabel(m.expires_at)}` : ""}
+                      </p>
+                    )}
+                  </td>
                   <td className="text-ink-600">
                     {m.warehouse_name}
                     {m.to_warehouse_name && <span className="text-ink-400"> → {m.to_warehouse_name}</span>}
@@ -247,6 +270,16 @@ function MoveForm({ type, onDone }: { type: MoveType; onDone: () => void }) {
       <Field label={t("Miqdor")}>
         <Input name="quantity" type="number" min={1} required />
       </Field>
+      {type === "in" && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t("Partiya kodi")}>
+            <Input name="lot_code" maxLength={40} />
+          </Field>
+          <Field label={t("Muddat")}>
+            <Input name="expires_at" type="date" />
+          </Field>
+        </div>
+      )}
       <Field label={t("Izoh")}>
         <Textarea name="note" placeholder={type === "in" ? t("Yetkazib beruvchi, nakladnoy raqami…") : ""} />
       </Field>

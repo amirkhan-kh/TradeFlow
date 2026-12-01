@@ -16,10 +16,22 @@ import { Modal } from "@/shared/ui/Modal";
 import { Table } from "@/shared/ui/Page";
 import { Alert, ErrorState, Loading } from "@/shared/ui/States";
 
+interface OrderItem {
+  id: number;
+  product_name: string;
+  sku: string;
+  unit: string;
+  quantity: number;
+  price: number;
+  line_kind: string;
+}
+
 interface OrderFull {
   id: number;
   number: string;
   status: string;
+  type: string;
+  return_reason_name: string | null;
   subtotal: number;
   discount_pct: number;
   total: number;
@@ -36,7 +48,7 @@ interface OrderFull {
   delivery_status: string | null;
   vehicle: string | null;
   courier_name: string | null;
-  items: { id: number; product_name: string; sku: string; unit: string; quantity: number; price: number }[];
+  items: OrderItem[];
 }
 
 const FLOW = ["new", "confirmed", "shipped", "delivered"] as const;
@@ -69,6 +81,7 @@ export function OrderDetail({ id }: { id: string }) {
   if (!o) return null;
 
   const step = FLOW.indexOf(o.status as (typeof FLOW)[number]);
+  const shelfReturn = o.type === "shelf_return";
 
   return (
     <div className="animate-rise space-y-6">
@@ -78,15 +91,21 @@ export function OrderDetail({ id }: { id: string }) {
         </Link>
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-extrabold text-ink-900">{o.number}</h1>
+          <StatusBadge status={o.type ?? "sale"} />
           <StatusBadge status={o.status} />
           <span className="text-sm text-ink-500">{fmtDate(o.created_at, true)}</span>
-          <div className="ml-auto flex gap-2">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
             {o.status === "new" && (
               <Button onClick={() => setStatus("confirmed")} disabled={busy}>
                 <Check className="size-4" /> {t("Tasdiqlash")}
               </Button>
             )}
-            {o.status === "confirmed" && (
+            {o.status === "confirmed" && shelfReturn && (
+              <Button onClick={() => setStatus("shipped")} disabled={busy}>
+                <Check className="size-4" /> {t("Omborga kirim")}
+              </Button>
+            )}
+            {o.status === "confirmed" && !shelfReturn && (
               <Button onClick={() => setShipOpen(true)} disabled={busy}>
                 <Truck className="size-4" /> {t("Yuklash")}
               </Button>
@@ -107,7 +126,7 @@ export function OrderDetail({ id }: { id: string }) {
 
       {actionError && <Alert>{actionError}</Alert>}
 
-      {o.status !== "cancelled" && (
+      {o.status !== "cancelled" && o.status !== "returned" && (
         <ol className="card grid grid-cols-4 gap-2 p-5">
           {FLOW.map((s, i) => (
             <li key={s} className="flex flex-col items-center gap-2 text-center">
@@ -130,20 +149,21 @@ export function OrderDetail({ id }: { id: string }) {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="card lg:col-span-2">
-          <h2 className="border-b border-ink-100 px-5 py-4 font-bold">{t("Tovarlar")}</h2>
-          <Table head={[t("Tovar"), "SKU", t("Miqdor"), t("Narx"), t("Summa")]}>
-            {o.items.map((i) => (
-              <tr key={i.id}>
-                <td className="font-medium text-ink-900">{i.product_name}</td>
-                <td className="text-ink-500">{i.sku}</td>
-                <td className="tabular-nums">
-                  {fmtNum(i.quantity)} {trData(i.unit)}
-                </td>
-                <td className="tabular-nums">{fmtMoney(i.price)}</td>
-                <td className="font-semibold tabular-nums">{fmtMoney(i.quantity * i.price)}</td>
-              </tr>
-            ))}
-          </Table>
+          {o.type === "exchange" ? (
+            <>
+              <h2 className="border-b border-ink-100 px-5 py-4 font-bold">{t("Qaytariladigan tovarlar")}</h2>
+              <ItemTable rows={o.items.filter((item) => item.line_kind === "return")} />
+              <h2 className="border-y border-ink-100 px-5 py-4 font-bold">{t("Beriladigan tovarlar")}</h2>
+              <ItemTable rows={o.items.filter((item) => item.line_kind === "replace")} />
+            </>
+          ) : (
+            <>
+              <h2 className="border-b border-ink-100 px-5 py-4 font-bold">
+                {o.type === "shelf_return" ? t("Qaytariladigan tovarlar") : t("Tovarlar")}
+              </h2>
+              <ItemTable rows={o.items} />
+            </>
+          )}
           <div className="space-y-1 border-t border-ink-100 px-5 py-4 text-sm">
             <div className="flex justify-between text-ink-600">
               <span>{t("Oraliq summa")}</span>
@@ -188,6 +208,7 @@ export function OrderDetail({ id }: { id: string }) {
             <Row k={t("Agent")} v={o.agent_name ?? "—"} />
             <Row k={t("Kuryer")} v={o.courier_name ?? "—"} />
             <Row k={t("Mashina")} v={o.vehicle ?? "—"} />
+            {o.return_reason_name && <Row k={t("Qaytarish sababi")} v={o.return_reason_name} />}
             <Row k={t("Yetkazish")} v={o.delivery_status ? <StatusBadge status={o.delivery_status} /> : "—"} />
             {o.note && <p className="rounded-xl bg-amber-50 px-3 py-2 text-amber-800">{trData(o.note)}</p>}
           </section>
@@ -223,6 +244,25 @@ export function OrderDetail({ id }: { id: string }) {
         </form>
       </Modal>
     </div>
+  );
+}
+
+function ItemTable({ rows }: { rows: OrderItem[] }) {
+  const t = useT();
+  return (
+    <Table head={[t("Tovar"), "SKU", t("Miqdor"), t("Narx"), t("Summa")]}>
+      {rows.map((item) => (
+        <tr key={item.id}>
+          <td className="font-medium text-ink-900">{item.product_name}</td>
+          <td className="text-ink-500">{item.sku}</td>
+          <td className="tabular-nums">
+            {fmtNum(item.quantity)} {trData(item.unit)}
+          </td>
+          <td className="tabular-nums">{fmtMoney(item.price)}</td>
+          <td className="font-semibold tabular-nums">{fmtMoney(item.quantity * item.price)}</td>
+        </tr>
+      ))}
+    </Table>
   );
 }
 

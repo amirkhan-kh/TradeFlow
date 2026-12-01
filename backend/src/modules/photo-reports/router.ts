@@ -63,7 +63,7 @@ photoReportsRouter.get("/:id", async (req, res) => {
   res.json(row);
 });
 
-photoReportsRouter.post("/", allow("manager", "agent"), async (req, res) => {
+photoReportsRouter.post("/", allow("manager", "admin", "agent"), async (req, res) => {
   const input = parse(createSchema, req.body);
   const actor = req.user!;
   let agent_id = input.agent_id ?? actor.id;

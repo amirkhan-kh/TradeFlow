@@ -2,7 +2,7 @@
 
 import { CircleCheck, Clock, Route, Timer, TriangleAlert } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useT } from "@/shared/i18n/I18nProvider";
 import { api } from "@/shared/lib/api";
 import { fmtDate, fmtMoney } from "@/shared/lib/format";
@@ -10,6 +10,8 @@ import { useApi } from "@/shared/lib/useApi";
 import { usePaged } from "@/shared/lib/usePaged";
 import { StatusBadge } from "@/shared/ui/Badge";
 import { Button } from "@/shared/ui/Button";
+import { Field, Textarea } from "@/shared/ui/Field";
+import { Modal } from "@/shared/ui/Modal";
 import { Chips, KpiCard, PageHeader, Pagination, SearchInput, Table } from "@/shared/ui/Page";
 import { TerritorySelect, type TerritoryOption } from "@/shared/ui/SearchSelect";
 import { Alert, Empty, ErrorState, Loading } from "@/shared/ui/States";
@@ -33,6 +35,9 @@ interface Delivery {
   scheduled_at: string;
   delivered_at: string | null;
   note: string | null;
+  trip_id: number | null;
+  trip_number: string | null;
+  order_status: string;
 }
 interface Summary {
   summary: { pending: number; on_route: number; delivered_today: number; failed: number; on_time_pct: number | null };
@@ -47,6 +52,7 @@ export function DeliveriesView({ initialStatus = "" }: { initialStatus?: string 
   const couriers = useApi<{ items: { id: number; full_name: string }[] }>("/users?role=courier&status=active");
   const [error, setError] = useState<string>();
   const [picked, setPicked] = useState<Record<number, number | null>>({});
+  const [failFor, setFailFor] = useState<Delivery | null>(null);
   const s = list.data?.summary;
 
   async function patch(id: number, body: Record<string, unknown>) {
@@ -129,6 +135,11 @@ export function DeliveriesView({ initialStatus = "" }: { initialStatus?: string 
                       {d.order_number}
                     </Link>
                     <p className="text-xs text-ink-500">{d.warehouse_name}</p>
+                    {d.trip_id && d.trip_number && (
+                      <Link href={`/dashboard/trips/${d.trip_id}`} className="text-xs font-medium text-navy-700 hover:underline">
+                        {t("Reys")} {d.trip_number}
+                      </Link>
+                    )}
                   </td>
                   <td>
                     <p className="font-medium text-ink-900">{d.client_name}</p>
@@ -172,13 +183,13 @@ export function DeliveriesView({ initialStatus = "" }: { initialStatus?: string 
                           {t("Yo'lga chiqdi")}
                         </Button>
                       )}
-                      {(d.status === "pending" || d.status === "on_route" || d.status === "failed") && (
+                      {d.order_status !== "returned" && (d.status === "pending" || d.status === "on_route" || d.status === "failed") && (
                         <Button size="sm" onClick={() => patch(d.id, { status: "delivered" })}>
                           {t("Yetkazildi")}
                         </Button>
                       )}
-                      {d.status === "on_route" && (
-                        <Button size="sm" variant="ghost" onClick={() => patch(d.id, { status: "failed", note: "Mijoz qabul qilmadi" })}>
+                      {d.status === "on_route" && d.order_status !== "returned" && (
+                        <Button size="sm" variant="ghost" onClick={() => setFailFor(d)}>
                           {t("Muvaffaqiyatsiz")}
                         </Button>
                       )}
@@ -191,6 +202,81 @@ export function DeliveriesView({ initialStatus = "" }: { initialStatus?: string 
           </>
         )}
       </div>
+      <FailDeliveryModal
+        delivery={failFor}
+        onClose={() => setFailFor(null)}
+        onSubmit={async (note, restock) => {
+          if (!failFor) return;
+          await patch(failFor.id, { status: "failed", note, restock });
+          setFailFor(null);
+        }}
+      />
     </div>
+  );
+}
+
+function FailDeliveryModal({
+  delivery,
+  onClose,
+  onSubmit,
+}: {
+  delivery: Delivery | null;
+  onClose: () => void;
+  onSubmit: (note: string, restock: boolean) => Promise<void>;
+}) {
+  const t = useT();
+  const [note, setNote] = useState("");
+  const [restock, setRestock] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!delivery) {
+      setNote("");
+      setRestock(false);
+    }
+  }, [delivery]);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await onSubmit(note.trim() || "Mijoz qabul qilmadi", restock);
+      setNote("");
+      setRestock(false);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Modal open={!!delivery} onClose={onClose} title={t("Muvaffaqiyatsiz")} description={delivery?.order_number}>
+      <form onSubmit={submit} className="space-y-3">
+        <Field label={t("Izoh")}>
+          <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={500} />
+        </Field>
+        <label className="flex items-start gap-2 text-sm text-ink-800">
+          <input
+            type="checkbox"
+            className="mt-0.5 size-4 accent-brand-600"
+            checked={restock}
+            onChange={(e) => setRestock(e.target.checked)}
+          />
+          <span>
+            <span className="font-semibold">{t("Omborga qaytarish")}</span>
+            <span className="mt-0.5 block text-xs text-ink-500">
+              {t("Tovar omborga qaytadi, mijoz qarzi kamayadi. To'lov yozilmaydi.")}
+            </span>
+          </span>
+        </label>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="secondary" onClick={onClose}>
+            {t("Bekor qilish")}
+          </Button>
+          <Button type="submit" variant="danger" disabled={saving}>
+            {saving ? "…" : t("Tasdiqlash")}
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 }

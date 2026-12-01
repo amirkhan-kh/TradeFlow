@@ -1,13 +1,34 @@
 import { Router } from "express";
 import { pool } from "../../core/db.js";
+import { HttpError } from "../../core/http.js";
 
 const SOLD = `o.status IN ('shipped','delivered')`;
-const q = async (sql: string) => (await pool.query(sql)).rows;
+const q = async (sql: string, params: unknown[] = []) => (await pool.query(sql, params)).rows;
+const VISIT_STATUSES = new Set(["planned", "done", "skipped", "failed"]);
+
+function pct(num: number, den: number) {
+  if (!den) return null;
+  return Math.round((num / den) * 100);
+}
 
 export const dashboardRouter = Router();
 
-dashboardRouter.get("/", async (_req, res) => {
-  const [kpi, flow, sales, daily, topProducts, regions, statuses, categories, audits, lowStock, recentOrders] =
+dashboardRouter.get("/", async (req, res) => {
+  const today = new Date().toISOString().slice(0, 10);
+  const dateRaw = typeof req.query.date === "string" && req.query.date ? req.query.date : today;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateRaw)) throw new HttpError(422, "Sana noto'g'ri");
+  const territoryRaw = req.query.territory_id;
+  let territory_id: number | null = null;
+  if (territoryRaw != null && territoryRaw !== "") {
+    const n = Number(territoryRaw);
+    if (!Number.isInteger(n) || n < 1) throw new HttpError(422, "territory_id noto'g'ri");
+    territory_id = n;
+  }
+  const statusRaw = typeof req.query.status === "string" ? req.query.status : "";
+  if (statusRaw && !VISIT_STATUSES.has(statusRaw)) throw new HttpError(422, "status noto'g'ri");
+  const visitStatus = statusRaw || null;
+
+  const [kpi, flow, sales, daily, topProducts, regions, statuses, categories, audits, lowStock, recentOrders, fieldRows] =
     await Promise.all([
       q(`SELECT
         (SELECT COALESCE(SUM(total),0) FROM orders o WHERE ${SOLD} AND created_at >= date_trunc('month', now())) AS revenue_month,
@@ -68,10 +89,60 @@ dashboardRouter.get("/", async (_req, res) => {
         WHERE s.quantity - s.reserved <= p.min_stock ORDER BY (s.quantity - s.reserved)::float / GREATEST(p.min_stock, 1) LIMIT 6`),
       q(`SELECT o.id, o.number, o.status, o.total, o.created_at, c.name AS client_name
         FROM orders o JOIN clients c ON c.id = o.client_id ORDER BY o.created_at DESC LIMIT 6`),
+      q(
+        `WITH v AS (
+           SELECT v.id, v.status, v.checkin_at, v.lat, v.lng
+           FROM visits v
+           JOIN clients c ON c.id = v.client_id
+           WHERE v.planned_at = $1::date
+             AND ($2::int IS NULL OR c.territory_id = $2)
+             AND ($3::text IS NULL OR v.status = $3)
+         )
+         SELECT
+           (SELECT COUNT(*)::int FROM v) AS visits_plan,
+           (SELECT COUNT(*)::int FROM v WHERE status = 'done') AS visits_done,
+           (SELECT COUNT(*)::int FROM v WHERE status IN ('done','skipped','failed')) AS visits_closed,
+           (SELECT COUNT(*)::int FROM v WHERE checkin_at IS NOT NULL OR (lat IS NOT NULL AND lng IS NOT NULL)) AS visits_gps,
+           (SELECT COUNT(*)::int FROM v WHERE EXISTS (SELECT 1 FROM photo_reports pr WHERE pr.visit_id = v.id)) AS visits_with_photo,
+           (SELECT COALESCE(SUM(o.total),0)
+              FROM orders o JOIN clients c ON c.id = o.client_id
+             WHERE ${SOLD} AND o.created_at::date = $1::date
+               AND ($2::int IS NULL OR c.territory_id = $2)) AS day_order_total`,
+        [dateRaw, territory_id, visitStatus],
+      ),
     ]);
+
+  const f = fieldRows[0] ?? {
+    visits_plan: 0,
+    visits_done: 0,
+    visits_closed: 0,
+    visits_gps: 0,
+    visits_with_photo: 0,
+    day_order_total: 0,
+  };
+  const plan = Number(f.visits_plan) || 0;
+  const done = Number(f.visits_done) || 0;
+  const closed = Number(f.visits_closed) || 0;
+  const gps = Number(f.visits_gps) || 0;
+  const withPhoto = Number(f.visits_with_photo) || 0;
 
   res.json({
     kpi: kpi[0],
+    field: {
+      date: dateRaw,
+      territory_id,
+      status: visitStatus,
+      visits_plan: plan,
+      visits_done: done,
+      visits_closed: closed,
+      visits_gps: gps,
+      visits_with_photo: withPhoto,
+      visits_plan_pct: pct(done, plan),
+      successful_visits_pct: pct(done, closed),
+      gps_visits_pct: pct(gps, plan),
+      photo_reports_pct: pct(withPhoto, plan),
+      day_order_total: Number(f.day_order_total) || 0,
+    },
     flow,
     sales,
     daily,

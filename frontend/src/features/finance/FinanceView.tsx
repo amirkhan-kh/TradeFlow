@@ -11,6 +11,7 @@ import { Button } from "@/shared/ui/Button";
 import { Modal } from "@/shared/ui/Modal";
 import { Chips, KpiCard, PageHeader, Pagination, SearchInput, Table } from "@/shared/ui/Page";
 import { Empty, ErrorState, Loading } from "@/shared/ui/States";
+import { SupplierPayables } from "./SupplierPayables";
 import { METHODS, PaymentForm } from "./PaymentForm";
 
 interface Payment {
@@ -33,6 +34,7 @@ export function FinanceView() {
   const t = useT();
   const list = usePaged<Payment, Summary>("/payments");
   const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<"clients" | "suppliers">("clients");
   const s = list.data?.summary;
 
   return (
@@ -41,11 +43,27 @@ export function FinanceView() {
         title={t("Moliya")}
         description={t("To'lovlar, kassa va debitorlik nazorati")}
         actions={
-          <Button onClick={() => setOpen(true)}>
-            <Plus className="size-4" /> {t("To'lov qabul qilish")}
-          </Button>
+          tab === "clients" ? (
+            <Button onClick={() => setOpen(true)}>
+              <Plus className="size-4" /> {t("To'lov qabul qilish")}
+            </Button>
+          ) : undefined
         }
       />
+      <div className="mb-4">
+        <Chips
+          options={[
+            { value: "clients", label: t("Mijozlar") },
+            { value: "suppliers", label: t("Yetkazuvchilar") },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+      </div>
+      {tab === "suppliers" ? (
+        <SupplierPayables />
+      ) : (
+      <>
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <KpiCard label={t("Bugun undirildi")} value={s ? fmtCompact(s.today_total) : "…"} icon={CalendarCheck} />
         <KpiCard label={t("Shu oy undirildi")} value={s ? fmtCompact(s.month_total) : "…"} icon={Wallet} tone="navy" />
@@ -107,6 +125,8 @@ export function FinanceView() {
           />
         )}
       </Modal>
+      </>
+      )}
     </div>
   );
 }

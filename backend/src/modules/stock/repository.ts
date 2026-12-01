@@ -1,5 +1,6 @@
 import { pool, type Db } from "../../core/db.js";
 import { conflict, type PageQuery } from "../../core/http.js";
+import { consumeFefo } from "./lots.js";
 
 export type MovementType = "in" | "out" | "transfer" | "adjust";
 
@@ -13,6 +14,7 @@ export interface Movement {
   note?: string | null;
   user_id?: number | null;
   idempotency_key?: string | null;
+  lot_id?: number | null;
   created_at?: Date;
 }
 
@@ -46,6 +48,7 @@ export async function remove(db: Db, warehouseId: number, productId: number, qty
     productId,
     qty,
   ]);
+  return consumeFefo(db, warehouseId, productId, qty);
 }
 
 export async function reserve(db: Db, warehouseId: number, productId: number, qty: number) {
@@ -72,6 +75,7 @@ export async function consumeReserved(db: Db, warehouseId: number, productId: nu
     `UPDATE stock SET quantity = quantity - $3, reserved = reserved - $3 WHERE warehouse_id=$1 AND product_id=$2`,
     [warehouseId, productId, qty],
   );
+  return consumeFefo(db, warehouseId, productId, qty);
 }
 
 export async function setQuantity(db: Db, warehouseId: number, productId: number, qty: number) {
@@ -81,13 +85,15 @@ export async function setQuantity(db: Db, warehouseId: number, productId: number
     productId,
     qty,
   ]);
-  return Math.max(qty, row.reserved) - row.quantity;
+  const delta = Math.max(qty, row.reserved) - row.quantity;
+  if (delta < 0) await consumeFefo(db, warehouseId, productId, -delta);
+  return delta;
 }
 
 export async function recordMovement(db: Db, m: Movement) {
   const { rows } = await db.query(
-    `INSERT INTO stock_movements (type, warehouse_id, to_warehouse_id, product_id, quantity, reference, note, user_id, idempotency_key, created_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,COALESCE($10, now())) RETURNING *`,
+    `INSERT INTO stock_movements (type, warehouse_id, to_warehouse_id, product_id, quantity, reference, note, user_id, idempotency_key, lot_id, created_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,COALESCE($11, now())) RETURNING *`,
     [
       m.type,
       m.warehouse_id,
@@ -98,6 +104,7 @@ export async function recordMovement(db: Db, m: Movement) {
       m.note ?? null,
       m.user_id ?? null,
       m.idempotency_key ?? null,
+      m.lot_id ?? null,
       m.created_at ?? null,
     ],
   );
@@ -133,12 +140,14 @@ export async function listMovements(q: PageQuery & { warehouse_id?: number }) {
   const params = [q.warehouse_id ?? null, q.status || null];
   const [items, count] = await Promise.all([
     pool.query(
-      `SELECT m.*, p.name AS product_name, p.sku, w.name AS warehouse_name, tw.name AS to_warehouse_name, u.full_name AS user_name
+      `SELECT m.*, p.name AS product_name, p.sku, w.name AS warehouse_name, tw.name AS to_warehouse_name, u.full_name AS user_name,
+              lot.lot_code, lot.expires_at::text AS expires_at
        FROM stock_movements m
        JOIN products p ON p.id = m.product_id
        JOIN warehouses w ON w.id = m.warehouse_id
        LEFT JOIN warehouses tw ON tw.id = m.to_warehouse_id
        LEFT JOIN users u ON u.id = m.user_id
+       LEFT JOIN lots lot ON lot.id = m.lot_id
        ${where} ORDER BY m.created_at DESC LIMIT $3 OFFSET $4`,
       [...params, q.limit, (q.page - 1) * q.limit],
     ),

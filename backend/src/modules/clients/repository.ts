@@ -69,7 +69,8 @@ export async function get(id: number) {
 export async function ledger(id: number) {
   const { rows } = await pool.query(
     `SELECT * FROM (
-       SELECT 'order' AS kind, o.number AS ref, o.total AS debit, 0::numeric AS credit, o.updated_at AS at
+       SELECT 'order' AS kind, o.number AS ref,
+              GREATEST(o.total, 0) AS debit, GREATEST(-o.total, 0) AS credit, o.updated_at AS at
        FROM orders o WHERE o.client_id=$1 AND o.status IN ('shipped','delivered')
        UNION ALL
        SELECT 'payment', p.method, 0, p.amount, p.created_at FROM payments p WHERE p.client_id=$1

@@ -19,14 +19,31 @@ const RULES: [rule: string, sql: string][] = [
      WHERE COALESCE(s.quantity, 0) <> COALESCE(t.qty, 0)`,
   ],
   [
+    "sum of lot qty does not exceed stock.quantity",
+    `SELECT l.warehouse_id, l.product_id, SUM(l.qty) AS lots, COALESCE(s.quantity, 0) AS quantity
+     FROM lots l LEFT JOIN stock s USING (warehouse_id, product_id)
+     GROUP BY l.warehouse_id, l.product_id, s.quantity
+     HAVING SUM(l.qty) > COALESCE(s.quantity, 0)`,
+  ],
+  [
     "stock.reserved = quantities of confirmed (not yet shipped) orders",
     `WITH res AS (
        SELECT o.warehouse_id, i.product_id, SUM(i.quantity) AS qty
-       FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.status = 'confirmed' GROUP BY 1, 2
+       FROM orders o JOIN order_items i ON i.order_id = o.id
+       WHERE o.status = 'confirmed' AND i.line_kind <> 'return' GROUP BY 1, 2
      )
      SELECT s.warehouse_id, s.product_id, s.reserved, COALESCE(r.qty, 0) AS confirmed
      FROM stock s FULL JOIN res r USING (warehouse_id, product_id)
      WHERE COALESCE(s.reserved, 0) <> COALESCE(r.qty, 0)`,
+  ],
+  [
+    "supplier.balance = confirmed receipt and return ap_amount − supplier payments",
+    `SELECT s.id, s.balance,
+            COALESCE((SELECT SUM(ap_amount) FROM warehouse_docs WHERE supplier_id = s.id AND status = 'confirmed'), 0)
+          - COALESCE((SELECT SUM(amount) FROM supplier_payments WHERE supplier_id = s.id), 0) AS expected
+     FROM suppliers s
+     WHERE s.balance <> COALESCE((SELECT SUM(ap_amount) FROM warehouse_docs WHERE supplier_id = s.id AND status = 'confirmed'), 0)
+                        - COALESCE((SELECT SUM(amount) FROM supplier_payments WHERE supplier_id = s.id), 0)`,
   ],
   [
     "client.balance = shipped/delivered order totals − payments",
@@ -38,29 +55,76 @@ const RULES: [rule: string, sql: string][] = [
                       - COALESCE((SELECT SUM(amount) FROM payments WHERE client_id = c.id), 0)`,
   ],
   [
-    "order.subtotal = Σ items, total = subtotal − discount",
-    `SELECT o.id, o.subtotal, o.total, SUM(i.quantity * i.price) AS items
+    "order.subtotal = Σ items, total = subtotal − discount (shelf return is negative; exchange nets replace − return)",
+    `SELECT o.id
      FROM orders o JOIN order_items i ON i.order_id = o.id
      GROUP BY o.id
-     HAVING o.subtotal <> SUM(i.quantity * i.price) OR abs(o.total - round(o.subtotal * (1 - o.discount_pct / 100.0))) > 1`,
+     HAVING CASE o.type
+       WHEN 'exchange' THEN
+         o.subtotal <> COALESCE(SUM(i.quantity * i.price) FILTER (WHERE i.line_kind = 'replace'), 0)
+                      - COALESCE(SUM(i.quantity * i.price) FILTER (WHERE i.line_kind = 'return'), 0)
+         OR abs(o.total - (
+              round(COALESCE(SUM(i.quantity * i.price) FILTER (WHERE i.line_kind = 'replace'), 0) * (1 - o.discount_pct / 100.0))
+              - COALESCE(SUM(i.quantity * i.price) FILTER (WHERE i.line_kind = 'return'), 0)
+            )) > 1
+       WHEN 'shelf_return' THEN
+         o.subtotal <> -SUM(i.quantity * i.price)
+         OR abs(o.total - round(o.subtotal * (1 - o.discount_pct / 100.0))) > 1
+       ELSE
+         o.subtotal <> SUM(i.quantity * i.price)
+         OR abs(o.total - round(o.subtotal * (1 - o.discount_pct / 100.0))) > 1
+     END`,
   ],
   ["every order has at least one line", `SELECT o.id FROM orders o WHERE NOT EXISTS (SELECT 1 FROM order_items WHERE order_id = o.id)`],
   [
-    "shipped/delivered orders have a delivery, other orders have none",
-    `SELECT o.id, o.status, d.id AS delivery_id FROM orders o LEFT JOIN deliveries d ON d.order_id = o.id
-     WHERE (o.status IN ('shipped','delivered')) <> (d.id IS NOT NULL)`,
+    "shipped/delivered/returned sales have a delivery; a shipped exchange does too; a shelf return never does",
+    `SELECT o.id, o.status, o.type, d.id AS delivery_id FROM orders o LEFT JOIN deliveries d ON d.order_id = o.id
+     WHERE (
+       (o.type = 'sale' AND o.status IN ('shipped','delivered','returned'))
+       OR (o.type = 'exchange' AND o.status IN ('shipped','delivered'))
+     ) <> (d.id IS NOT NULL)`,
   ],
   [
-    "delivered order ⇔ delivered delivery",
+    "delivered order ⇔ delivered delivery; a returned order has a failed delivery",
     `SELECT o.id, o.status, d.status AS delivery FROM orders o JOIN deliveries d ON d.order_id = o.id
-     WHERE (o.status = 'delivered') <> (d.status = 'delivered')`,
+     WHERE (o.status = 'delivered') <> (d.status = 'delivered')
+        OR (o.status = 'returned' AND d.status <> 'failed')`,
   ],
   [
-    "shipped stock left the warehouse: one `out` movement per shipped line",
+    "returned stock came back: one `in` movement per product, keyed restock:{order}:{product}",
+    `WITH need AS (
+       SELECT o.id, o.warehouse_id, i.product_id, SUM(i.quantity) AS qty
+       FROM orders o JOIN order_items i ON i.order_id = o.id
+       WHERE o.status = 'returned' GROUP BY 1, 2, 3
+     )
+     SELECT n.id, n.product_id FROM need n
+     WHERE NOT EXISTS (
+       SELECT 1 FROM stock_movements m
+       WHERE m.type = 'in' AND m.warehouse_id = n.warehouse_id AND m.product_id = n.product_id
+         AND m.quantity = n.qty AND m.idempotency_key = 'restock:' || n.id || ':' || n.product_id
+     )`,
+  ],
+  [
+    "shipped stock left the warehouse: one `out` movement per sale or replacement line",
     `SELECT o.id, i.product_id FROM orders o JOIN order_items i ON i.order_id = o.id
-     WHERE o.status IN ('shipped','delivered')
+     WHERE o.status IN ('shipped','delivered') AND i.line_kind <> 'return'
        AND NOT EXISTS (SELECT 1 FROM stock_movements m WHERE m.type = 'out' AND m.reference = o.number
                        AND m.product_id = i.product_id AND m.warehouse_id = o.warehouse_id AND m.quantity = i.quantity)`,
+  ],
+  [
+    "shelf return and exchange return lines came in: one `in` per product, keyed return:{order}:{product}",
+    `WITH need AS (
+       SELECT o.id, o.warehouse_id, i.product_id, SUM(i.quantity) AS qty
+       FROM orders o JOIN order_items i ON i.order_id = o.id
+       WHERE o.type IN ('shelf_return', 'exchange') AND o.status IN ('shipped','delivered') AND i.line_kind = 'return'
+       GROUP BY 1, 2, 3
+     )
+     SELECT n.id, n.product_id FROM need n
+     WHERE NOT EXISTS (
+       SELECT 1 FROM stock_movements m
+       WHERE m.type = 'in' AND m.warehouse_id = n.warehouse_id AND m.product_id = n.product_id
+         AND m.quantity = n.qty AND m.idempotency_key = 'return:' || n.id || ':' || n.product_id
+     )`,
   ],
   [
     "payment for an order belongs to the order's client",

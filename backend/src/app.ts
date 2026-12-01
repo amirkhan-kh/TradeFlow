@@ -16,6 +16,7 @@ import { catalogsRouter } from "./modules/catalogs/router.js";
 import { clientsRouter } from "./modules/clients/router.js";
 import { dashboardRouter } from "./modules/dashboard/router.js";
 import { deliveriesRouter } from "./modules/deliveries/router.js";
+import { expensesRouter } from "./modules/expenses/router.js";
 import { insightsRouter } from "./modules/insights/router.js";
 import { integrationsPublicRouter } from "./modules/integrations/public.js";
 import { integrationsRouter } from "./modules/integrations/router.js";
@@ -24,11 +25,15 @@ import { ordersRouter } from "./modules/orders/router.js";
 import { paymentsRouter } from "./modules/payments/router.js";
 import { photoReportsRouter } from "./modules/photo-reports/router.js";
 import { productsRouter } from "./modules/products/router.js";
+import { reportsRouter } from "./modules/reports/router.js";
 import { settingsRouter } from "./modules/settings/router.js";
+import { suppliersRouter } from "./modules/suppliers/router.js";
 import { stockRouter } from "./modules/stock/router.js";
 import { territoriesRouter } from "./modules/territories/router.js";
+import { tripsRouter } from "./modules/trips/router.js";
 import { usersRouter } from "./modules/users/router.js";
 import { visitsRouter } from "./modules/visits/router.js";
+import { warehouseDocsRouter } from "./modules/warehouse-docs/router.js";
 import { warehousesRouter } from "./modules/warehouses/router.js";
 
 export function createApp() {
@@ -58,6 +63,8 @@ export function createApp() {
   secured.use("/insights", insightsRouter);
   secured.use("/users", usersRouter);
   secured.use("/warehouses", warehousesRouter);
+  secured.use("/suppliers", suppliersRouter);
+  secured.use("/warehouse-docs", warehouseDocsRouter);
   secured.use("/territories", territoriesRouter);
   secured.use("/catalogs", catalogsRouter);
   secured.use("/settings", settingsRouter);
@@ -68,7 +75,10 @@ export function createApp() {
   secured.use("/photo-reports", photoReportsRouter);
   secured.use("/orders", ordersRouter);
   secured.use("/deliveries", deliveriesRouter);
+  secured.use("/trips", tripsRouter);
   secured.use("/payments", paymentsRouter);
+  secured.use("/expenses", expensesRouter);
+  secured.use("/reports", reportsRouter);
   secured.use("/audits", auditsRouter);
   secured.use("/agents", agentChatRouter);
   secured.use("/agents", agentsRouter);

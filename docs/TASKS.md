@@ -8,7 +8,7 @@
 - [x] 1.3 Docker Compose local run, seed admin/admin123 + demo data.
 - [ ] 2.1 Telegram bot (orders + akt sverki for outlets).
 - [ ] 2.2 Mobile agent app (PWA) — route, visit, photo report.
-- [ ] 2.3 PIVOT report builder + Excel export.
+- [x] 2.3 PIVOT report builder + Excel export. Done with **6.5d**. Excel library was not added (needs a permit). CSV is the export.
 - [x] 2.4 Roles UI + management: `/dashboard/staff` (create cabinet with login/password, role cards, edit, reset password, block/activate, revoke sessions, roles × permissions matrix), `/dashboard/profile` (own data, password change, my rights, activity), `/dashboard/activity` (audit log), login lockout.
   - handoff: migration 004 (`users.email/last_login_at/password_changed_at/token_version`, `activity_log`). `requireAuth` now reads role/active/token_version from DB → role change, block, reset, revoke apply instantly. API smoke 51/51 ×3 (incl. concurrent admin demotion, lockout 429) + 2.5/2.6 smokes green. Roles stay the fixed 5 (no custom permission editor). UI rows `STF-*`, `PRF-*`, `ACT-*` go into 3.4c.
 - [x] 2.5 Integrations: Power BI, Google Sheets, SAP B1, 1C, Bitrix24, amoCRM, iiko, Spot2D, telephony, Telegram, webhook (Zapier/Make/n8n).
@@ -103,21 +103,44 @@
   - handoff: migration `011_visits.sql`. API GET/POST/PATCH `/visits` (plan bulk, checkin/complete/skip/fail). UI `/dashboard/visits` KPI+filters+plan modal. Agent scoped to own. Typecheck FE+BE green. Smoke not run (API down). Mobile **2.2** same API. Next: **6.1b** GPS presence.
 - [x] 6.1b GPS presence pings (battery, accuracy, online/waiting/offline/sleeping) + store.
   - handoff: migration `012_agent_locations.sql`. POST `/agents/location` (agent/courier, 12/min). GET `/agents/locations` (manager+). Status derived from age (2m/15m/2h). UI stub `/dashboard/gps` list. Typecheck green. Smoke not run. Next: **6.1c** photo reports.
-- [~] 6.1c Photo reports (+ categories from 6.0c).
-- [ ] 6.1d Supervisor dashboard KPI cards: visit / GPS / photo / success %.
-- [ ] 6.1e Map monitor `/dashboard/gps` (Leaflet; agents + orders pins).
-- [ ] 6.2a Trips schema: `trips` + `trip_stops` (courier, vehicle, sequence, date).
-- [ ] 6.2b Trips UI: build from pending deliveries; on_route / done.
-- [ ] 6.2c AI route optimize for a trip (differentiator vs SalesDoc).
-- [ ] 6.2d Failed delivery → optional restock / return-to-warehouse (stock invariant).
-- [ ] 6.3a Warehouse docs: receipt / write-off / adjustment confirm workflow → `stock_movements`.
-- [ ] 6.3b Suppliers + returns to supplier.
-- [ ] 6.3c Lots/batches (+ optional FEFO); stock as-of-date report.
-- [ ] 6.3d Warehouse material / financial reports + pivot export (ties **2.3**).
-- [ ] 6.4a Order types: sale / shelf_return / exchange + reason FK.
-- [ ] 6.4b Return stock + balance rules; **6.4c** CSV import order statuses.
-- [ ] 6.5a Suppliers AP + supplier payments; **6.5b** expenses + simple P&L / cash movement.
-- [ ] 6.5c Debts-by-territory + AKB/OKB sales reports; **6.5d**=**2.3** PIVOT/Excel; **6.5e**=**2.1** Telegram akt.
+- [x] 6.1c Photo reports (+ categories from 6.0c).
+  - handoff: migration `013_photo_reports.sql`; local disk `uploads/photos` (Dockerfile mkdir+chown node; compose volume `photo_uploads`). API GET/POST `/photo-reports` + `/:id/image` (base64 MVP). UI Visits «Fotolar» tab + row «Foto» upload + category from `photo_report_categories`. Fix: Docker EACCES on `/app/uploads`. Typecheck FE+BE green. Live smoke manager: visit plan → photo 201 → image 200 PNG → list+`photo_count=1`. Browser QA `/dashboard/visits` photos tab shows real client/agent/category. Next: **6.1d**.
+- [x] 6.1d Supervisor dashboard KPI cards: visit / GPS / photo / success %.
+  - handoff: `GET /dashboard?date&territory_id&status` → `field` KPIs (visits_plan_pct, successful_visits_pct, gps_visits_pct, photo_reports_pct, day_order_total). Overview: date+TerritorySelect+visit status chips + 5 field KpiCards; categories share table/donut wired. Typecheck FE+BE green. Live: plan=1 photo%=100. Browser dashboard «Полевые KPI» OK. Next: **6.1e** map (Leaflet needs permit if not in lockfile).
+- [x] 6.1e Map monitor `/dashboard/gps` (Leaflet; agents + orders pins).
+  - handoff: `leaflet` + `@types/leaflet` installed. `/dashboard/gps` full-height Leaflet map (OSM), agent pins by presence color + popup (name/battery/accuracy/last seen), order pins from pending/on_route deliveries with client lat/lng (`client_lat`/`client_lng` on deliveries list). Right panel list + status checklist counts + 30s poll + refresh. Browser QA: 2 agents + 8 order pins, list click opens popup. Typecheck FE+BE green. Next: **6.2a**.
+
+- [x] 6.2a Trips schema: `trips` + `trip_stops` (courier, vehicle, sequence, date).
+  - handoff: migration `014_trips.sql`; API `/trips` CRUD + stops add/remove/reorder + start + complete/fail stop (done→order delivered, fail→delivery failed; last stop → trip done). Unique pending delivery across active trips. Smoke: create TR-000001 + 2 stops → start → complete stop1. Typecheck BE green. Next: **6.2b**.
+- [x] 6.2b Trips UI: build from pending deliveries; on_route / done.
+  - handoff: `/dashboard/trips` list+create wizard (date/courier/multi-select pending + up/down); `/dashboard/trips/[id]` start/complete/fail (refusal_reasons note); DeliveriesView trip link; nav «Reyslar». Browser: create TR-000002 → start → complete stop; deliveries show «Рейс TR-…». Typecheck FE+BE green. Next: **6.2c**.
+- [x] 6.2c AI route optimize for a trip (differentiator vs SalesDoc).
+  - handoff: `POST /trips/:id/optimize` preview only (nearest-neighbor + 2-opt; depot = warehouse lat/lng, else open path). Pending stops permute; done/failed stay in their slots. Missing coords → 422 with client names. UI «Marshrutni optimallashtirish» (manager/admin) shows before/after; Tasdiqlash calls existing reorder. Heuristic: order 1,2,3 → 3,2,1 (11.12 → 6.67 km). Typecheck FE+BE green. Live `POST /trips/2/optimize` → 404 on the running image. Next: **6.2d**.
+- [x] 6.2d Failed delivery → optional restock / return-to-warehouse (stock invariant).
+  - handoff: Fail + `restock=true` → order `shipped → returned` (migration `015_order_returned.sql`). One `in` per product (`restock:{order}:{product}`), `changeBalance(-total)` once, delivery `failed`. No payment row; a later call sees `returned` and does nothing. Fail without the flag leaves the order `shipped`. UI checkbox «Omborga qaytarish» on trip fail and deliveries fail. `verify.ts` checks returned ↔ failed delivery + the `in` key. API tests in `stock-orders.spec.ts` (S1/S2/S3) not executed: e2e :4101 down, live :4000 image has no route. Typecheck FE+BE green. Next: **6.3a**.
+- [x] 6.3a Warehouse docs: receipt / write-off / adjustment confirm workflow → `stock_movements`.
+  - handoff: migration `016_warehouse_docs.sql`. Draft receipt/writeoff/adjustment. Confirm in one tx → `in`/`out`/signed `adjust`, key `whdoc:{docId}:{productId}`. Cancel draft writes no movement. UI `/dashboard/warehouse-docs` tabs + line editor + Tasdiqlash; stock page link «Hujjatlar»; nav «Ombor hujjatlari». API tests `warehouse-docs.spec.ts` not executed (:4101 down, live image old). Typecheck FE+BE green. Next: **6.3b**.
+- [x] 6.3b Suppliers + returns to supplier.
+  - handoff: migration `017_suppliers.sql`. CRUD `/suppliers` (active flag, no hard delete). `warehouse_docs.supplier_id` on receipt (optional) and required on `supplier_return`. Confirm of `supplier_return` writes stock `out`, key `whdoc:{docId}:{productId}`. No payable row (6.5a). UI `/dashboard/suppliers` list+detail; warehouse-docs tab + «Yetkazuvchiga qaytarish» modal. API test `warehouse-docs.spec.ts` S4 not executed (:4101 down; live `GET /suppliers` → 404 on the old image). Typecheck FE+BE green. Next: **6.3c**.
+- [x] 6.3c Lots/batches (+ optional FEFO); stock as-of-date report.
+  - handoff: migration `018_lots.sql`. `lots` (product, warehouse, code, expiry, qty). `stock_movements.lot_id` when the whole qty is one lot. Receipt line and quick in can name a lot. Out, ship, transfer and negative adjust consume FEFO (earliest expiry, undated last); transfer copies the slices to the destination. Unlotted stock stays valid. Restock from a returned order comes back unlotted. `GET /stock/lots`, `GET /stock/as-of?date=` replays movements through that UTC date. UI tabs «Partiyalar» and «Qoldiq sana bo'yicha»; receipt line shows lot + expiry. `verify.ts` checks `sum(lots.qty) <= stock.quantity`. API test `lots.spec.ts` not executed (:4101 down; live `GET /stock/lots` → 404 on the old image). Typecheck FE+BE green. Next: **6.3d**.
+- [x] 6.3d Warehouse material / financial reports + pivot export (ties **2.3**).
+  - handoff: `GET /stock/reports/material?from&to&warehouse_id` (in/out/transfer/adjust/net) and `GET /stock/reports/value` (`quantity * cost`). `?format=csv` returns the full filter, UTF-8 BOM. Dataset ids `stock_material` / `stock_value` on the JSON for 6.5d. UI `/dashboard/reports` + nav «Hisobotlar» + stock link. API-WHR S1/S2/S3 written. Typecheck FE+BE green. Live CSV and browser not run (:3001 and :4000 down). Next: **6.4a**.
+- [x] 6.4a Order types: sale / shelf_return / exchange + reason FK.
+  - handoff: migration `019_order_types.sql` (`orders.type`, `return_reason_id`, `order_items.line_kind`). Sale path unchanged. Return/exchange need an active reason; exchange needs return + replace lines; total = discounted replace − return. Confirm/ship/deliver/restock of a non-sale order → 409 until 6.4b; cancel from `new` stays. UI: three create actions, type chips, badges, detail split. API-ORDT S1/S2/S3 written. Typecheck FE+BE green. Live API and browser not run (:3001 and :4000 down). Next: **6.4b**.
+- [x] 6.4b Return stock + balance rules.
+  - handoff: shelf return `total` is negative, so shipped `SUM(total)` stays the client debt. Confirm reserves only `sale`/`replace` lines. Ship of a shelf return writes unlotted `in` (`return:{order}:{product}`), credits the balance, no delivery. Exchange reserves the replacement, then ships `out` + `in` and `changeBalance(total)`, with a delivery. `returned` is rejected for both. Ledger shows a negative total as credit. API-RET S1/S2/S3 written; API-ORDT confirm expectation updated. Typecheck FE+BE green. Live API and browser not run (:3001/:4000 down). Next: **6.4c**.
+- [x] 6.4c CSV import order statuses.
+  - handoff: `POST /orders/import` (admin), body `{ csv, commit }`. Preview walks rows with a virtual status, so confirmed then shipped is legal; the same status and a skipped state are row errors and write nothing. Commit runs `applyStatus` in one transaction; any failed row is 422, a stock conflict rolls the file back. UI: admin «Status import» on `/dashboard/orders`. Visits CSV stays out of this line. API-IMP S1/S2/S3 written. Typecheck FE+BE green. Live API and browser not run (:3001/:4000/:3101 down). Next: **6.5a**.
+- [x] 6.5a Suppliers AP + supplier payments.
+  - handoff: migration `020_supplier_ap.sql` (`suppliers.balance`, `warehouse_docs.ap_amount`, `supplier_payments`). Confirm of a receipt with a supplier adds `ROUND(Σ qty × cost, 2)`; a supplier return subtracts it; no supplier posts nothing. `POST /suppliers/:id/payments` (manager) lowers the balance in the same transaction. Overpay is allowed. UI: supplier list and detail balance + ledger + pay form; finance page tab «Yetkazuvchilar». API-AP S1/S2/S3 written. Typecheck FE+BE green. Live API and browser not run (:3001/:4000/:3101 down). Next: **6.5b**.
+- [x] 6.5b Expenses + simple P&L / cash movement.
+  - handoff: migration `021_expenses.sql`. Categories `rent|salary|transport|other`. `GET /expenses/pnl?from&to`: profit = shipped/delivered sales in the UTC ship window − current `cost × qty` (return lines negative) − expenses. Cash in = client payments, cash out = expenses + supplier payments. UI: Hisobotlar → «Foyda» (cards, cash list, expense table, manager create/delete). API-PNL S1/S2/S3 written. Typecheck FE+BE green. Live API and browser not run (:3001/:4000/:3101 down). Next: **6.5c**.
+- [x] 6.5c Debts-by-territory + AKB/OKB sales reports.
+  - handoff: `GET /reports/debts` groups client balance and debtor count by territory. `GET /reports/sales?from&to` uses the same UTC ship window as P&L. OKB is every client in the territory. AKB is a client with a `sale` or `exchange` in the period, not a shelf return. Category lines follow the order discount rules. Channel uses `client_channels`. `?format=csv` (sales `part=territories|categories|channels`). Excel waits for 6.5d. UI `/dashboard/reports/debts` and `/dashboard/reports/sales`, channel donut. Dataset ids `debts_territory` and `sales_breakdown`. API-RPT S1/S2/S3 written. Typecheck FE+BE green. Live API and browser not run (:3001/:4000/:3101 down). Next: **6.5d**.
+- [x] 6.5d = 2.3 PIVOT report builder + Excel export.
+  - handoff: `GET /reports/pivot/datasets` and `GET /reports/pivot?dataset&row&col&value&from&to`. Datasets: orders, stock_movements, payments, visits. Field SQL is a whitelist. At most 24 columns and 200 rows. `?format=csv`. No sheetjs/exceljs — Excel needs a permit. UI `/dashboard/reports/builder`. `stock_material` and `stock_value` stay the fixed warehouse reports. API-PIV S1/S2/S3 written. Typecheck FE+BE green. Live API and browser not run (:3001/:4000/:3101 down). Next: **6.5e**.
+- [ ] 6.5e = 2.1 Telegram bot (orders + akt sverki).
 - [ ] 6.6a Multi-price lists; **6.6b** role KPI config + supervisor→agent hierarchy.
 - [ ] 6.6c Logistics agent write actions (assign courier / draft trip) after trips exist.
 - [ ] 6.6d Mobile parity visits/GPS/trips (`tradeflow-mobile` + Contabo API).

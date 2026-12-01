@@ -33,6 +33,8 @@ services:
       LLM_MOCK: ${LLM_MOCK:-false}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+    volumes:
+      - photo_uploads:/app/uploads
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -63,3 +65,4 @@ services:
 
 volumes:
   db_data:
+  photo_uploads:

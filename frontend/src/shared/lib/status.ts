@@ -5,15 +5,22 @@ export type Tone = "green" | "amber" | "red" | "blue" | "gray" | "violet";
 /** Labels are i18n keys: render them through `t()`. */
 export const STATUS: Record<string, { label: MsgKey; tone: Tone }> = {
   // orders
+  sale: { label: "Sotish", tone: "blue" },
+  shelf_return: { label: "Javondan qaytarish", tone: "amber" },
+  exchange: { label: "Almashtirish", tone: "violet" },
   new: { label: "Yangi", tone: "blue" },
   confirmed: { label: "Tasdiqlangan", tone: "violet" },
   shipped: { label: "Yuklangan", tone: "amber" },
   delivered: { label: "Yetkazildi", tone: "green" },
   cancelled: { label: "Bekor qilingan", tone: "gray" },
-  // deliveries
+  returned: { label: "Qaytarildi", tone: "gray" },
+  // deliveries + trips
   pending: { label: "Kutilmoqda", tone: "blue" },
   on_route: { label: "Yo'lda", tone: "amber" },
   failed: { label: "Muvaffaqiyatsiz", tone: "red" },
+  draft: { label: "Qoralama", tone: "gray" },
+  // cancelled already under orders
+  // done under visits
   // visits
   planned: { label: "Rejalashtirilgan", tone: "blue" },
   done: { label: "Bajarildi", tone: "green" },

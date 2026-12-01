@@ -11,6 +11,18 @@ export async function ensure(db: Db, orderId: number, courierId: number | null, 
   );
 }
 
+export async function lockByOrder(db: Db, orderId: number) {
+  const { rows } = await db.query<{ id: number; status: string }>(
+    `SELECT id, status FROM deliveries WHERE order_id=$1 FOR UPDATE`,
+    [orderId],
+  );
+  return rows[0] ?? null;
+}
+
+export async function markFailed(db: Db, id: number) {
+  await db.query(`UPDATE deliveries SET status='failed' WHERE id=$1`, [id]);
+}
+
 export async function markDelivered(db: Db, orderId: number, at?: Date) {
   await db.query(`UPDATE deliveries SET status='delivered', delivered_at=COALESCE($2, now()) WHERE order_id=$1`, [
     orderId,
@@ -23,11 +35,17 @@ export async function get(id: number) {
   return rows[0];
 }
 
+export async function lock(db: Db, id: number) {
+  const { rows } = await db.query(`SELECT * FROM deliveries WHERE id=$1 FOR UPDATE`, [id]);
+  return rows[0] ?? null;
+}
+
 export async function update(
   id: number,
   d: { courier_id?: number | null; vehicle?: string; status?: string; note?: string; scheduled_at?: string },
+  db: Db = pool,
 ) {
-  const { rows } = await pool.query(
+  const { rows } = await db.query(
     `UPDATE deliveries SET
        courier_id = COALESCE($2, courier_id), vehicle = COALESCE($3, vehicle),
        status = COALESCE($4, status), note = COALESCE($5, note), scheduled_at = COALESCE($6::date, scheduled_at)
@@ -44,12 +62,21 @@ export async function list({ page, limit, q, status, territory_id }: PageQuery &
   const params = [q || null, status || null, territory_id ?? null];
   const [items, count, summary] = await Promise.all([
     pool.query(
-      `SELECT d.*, o.number AS order_number, o.total, c.name AS client_name, c.region, c.address, c.phone,
+      `SELECT d.*, o.number AS order_number, o.total, o.status AS order_status, c.name AS client_name, c.region, c.address, c.phone,
+         c.lat AS client_lat, c.lng AS client_lng,
          t.name AS territory_name, u.full_name AS courier_name, w.name AS warehouse_name,
+         tr.id AS trip_id, tr.number AS trip_number,
          (SELECT COALESCE(SUM(i.quantity * p.weight_kg),0) FROM order_items i JOIN products p ON p.id = i.product_id WHERE i.order_id = o.id) AS weight_kg
        FROM deliveries d JOIN orders o ON o.id = d.order_id JOIN clients c ON c.id = o.client_id
        JOIN warehouses w ON w.id = o.warehouse_id LEFT JOIN users u ON u.id = d.courier_id
        LEFT JOIN territories t ON t.id = c.territory_id
+       LEFT JOIN LATERAL (
+         SELECT tp.id, tp.number FROM trip_stops ts
+         JOIN trips tp ON tp.id = ts.trip_id
+         WHERE ts.delivery_id = d.id AND tp.status IN ('draft','on_route','done')
+         ORDER BY CASE tp.status WHEN 'on_route' THEN 0 WHEN 'draft' THEN 1 ELSE 2 END, tp.id DESC
+         LIMIT 1
+       ) tr ON TRUE
        ${where}
        ORDER BY CASE d.status WHEN 'on_route' THEN 0 WHEN 'pending' THEN 1 WHEN 'failed' THEN 2 ELSE 3 END, d.scheduled_at DESC, d.id DESC
        LIMIT $4 OFFSET $5`,

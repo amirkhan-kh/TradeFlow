@@ -99,14 +99,6 @@ export async function items(db: Db, orderId: number) {
   return rows;
 }
 
-export async function prices(db: Db, productIds: number[]) {
-  const { rows } = await db.query<{ id: number; price: number }>(
-    `SELECT id, price FROM products WHERE id = ANY($1::int[]) AND active`,
-    [productIds],
-  );
-  return new Map(rows.map((r) => [r.id, r.price]));
-}
-
 export async function insert(
   db: Db,
   o: Omit<OrderRow, "id" | "number" | "status" | "type" | "return_reason_id"> & {

@@ -39,7 +39,7 @@ export const create = (input: Input, userId: number) =>
 - **SQL**: parameterized `$1…` only. No string-built `WHERE` from user input. Index any new filter/sort column used in lists.
 - **Migrations**: new file `00N_*.sql`, never edit an applied one. Add CHECK constraints for invariants.
 - **Secrets** only from env via `core/config.ts`. Never commit `.env` or API keys.
-- **Agent chat** (`modules/agent-chat/`): `POST /agents/chat` Q&A only. Default free Gemini (`GEMINI_API_KEY`, model `gemini-flash-lite-latest`). Tools are SELECT-only; write actions stay on domain routers / `/insights/actions`. Tool results use human labels (`mahsulot`, `ombor`, …); system prompt forbids tool/code names in the user-facing reply. Stock pack: low cover + slow/dead stock + expiring.
+- **Agent chat** (`modules/agent-chat/`): `POST /agents/chat` Q&A only. Default free Gemini (`GEMINI_API_KEY`, model `gemini-flash-lite-latest`). Tools are SELECT-only; write actions stay on domain routers / `/insights/actions` (`create_audit`, `assign_courier`, `draft_trip`). A logistics reply may include `actions` for the UI to confirm; the model does not write. Tool results use human labels (`mahsulot`, `ombor`, …); system prompt forbids tool/code names in the user-facing reply. Stock pack: low cover + slow/dead stock + expiring.
 - No new framework, ORM, or empty "future" module.
 
 ## API checklist per endpoint

@@ -8,7 +8,7 @@ import { currency, fmtCompact, fmtMoney, pctChange } from "@/shared/lib/format";
 import { useApi } from "@/shared/lib/useApi";
 import { PageHeader, Table } from "@/shared/ui/Page";
 import { TerritorySelect, type TerritoryOption } from "@/shared/ui/SearchSelect";
-import { ErrorState, Skeleton } from "@/shared/ui/States";
+import { Empty, ErrorState, Skeleton } from "@/shared/ui/States";
 
 interface Agent {
   id: number;
@@ -64,9 +64,12 @@ export function AgentsView() {
       />
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {loading && !data
-          ? Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-60" />)
-          : data?.agents.map((a, i) => {
+        {loading && !data ? (
+          Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-60" />)
+        ) : !data?.agents.length ? (
+          <Empty title={t("Hali agent yo'q")} hint={t("Menejer faqat o'ziga biriktirilgan agentlarni ko'radi.")} />
+        ) : (
+          data.agents.map((a, i) => {
               const pct = a.plan_pct ?? 0;
               const trend = pctChange(a.revenue_month, a.revenue_prev_month);
               const behind = pct < expected * 0.85;
@@ -134,7 +137,8 @@ export function AgentsView() {
                   </dl>
                 </article>
               );
-            })}
+            })
+        )}
       </div>
 
       <section className="card">

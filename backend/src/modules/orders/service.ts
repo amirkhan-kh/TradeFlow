@@ -1,6 +1,7 @@
 import { tx, type Db } from "../../core/db.js";
 import { conflict, HttpError, notFound } from "../../core/http.js";
 import { changeBalance } from "../clients/repository.js";
+import { resolvePrices } from "../price-lists/repository.js";
 import * as deliveries from "../deliveries/repository.js";
 import { emit, orderPayload } from "../integrations/events.js";
 import * as stock from "../stock/repository.js";
@@ -35,10 +36,11 @@ function lineKind(type: OrderType, raw: LineKind | undefined): LineKind {
   return raw;
 }
 
-export async function create(input: CreateOrderInput, userId: number) {
-  return tx(async (db) => {
-    const { rows } = await db.query<{ balance: number; credit_limit: number }>(
-      `SELECT balance, credit_limit FROM clients WHERE id=$1 FOR UPDATE`,
+/** `db` joins the caller's transaction. Without it, the order is its own transaction. */
+export async function create(input: CreateOrderInput, userId: number, db?: Db) {
+  const run = async (db: Db) => {
+    const { rows } = await db.query<{ balance: number; credit_limit: number; price_list_id: number | null }>(
+      `SELECT balance, credit_limit, price_list_id FROM clients WHERE id=$1 FOR UPDATE`,
       [input.client_id],
     );
     const client = rows[0];
@@ -68,7 +70,7 @@ export async function create(input: CreateOrderInput, userId: number) {
         throw new HttpError(422, "Almashtirishda qaytariladigan va beriladigan tovar kerak");
       }
     }
-    const priceMap = await repo.prices(db, [...new Set([...merged.values()].map((line) => line.product_id))]);
+    const priceMap = await resolvePrices(db, [...new Set([...merged.values()].map((line) => line.product_id))], client.price_list_id);
     const lines = [...merged.values()].map((line) => {
       const price = priceMap.get(line.product_id);
       if (price === undefined) throw new HttpError(422, `Tovar #${line.product_id} topilmadi yoki faol emas`);
@@ -103,7 +105,8 @@ export async function create(input: CreateOrderInput, userId: number) {
     );
     await emit(db, "order.created", () => orderPayload(db, order.id));
     return order;
-  });
+  };
+  return db ? run(db) : tx(run);
 }
 
 const transitions: Record<OrderStatus, OrderStatus[]> = {
@@ -125,7 +128,12 @@ export interface StatusInput {
 export async function applyStatus(db: Db, id: number, input: StatusInput, userId: number | null, at?: Date) {
   const order = await repo.lock(db, id);
   if (!order) throw notFound("Buyurtma topilmadi");
-  if (order.status === input.status) return order;
+  if (order.status === input.status) {
+    // A second failed-delivery restock sees `returned` and writes nothing.
+    // Repeating any other status is a conflict, so a second ship is not a silent success.
+    if (input.status === "returned") return order;
+    throw conflict("Holat allaqachon shunday");
+  }
   const blocked = transitionError(order.type, order.status, input.status);
   if (blocked) throw conflict(blocked);
   const lines = await repo.items(db, id);
@@ -215,7 +223,7 @@ export function changeStatus(id: number, input: StatusInput, userId: number) {
   return tx((db) => applyStatus(db, id, input, userId));
 }
 
-/** Why this status step is refused. `null` means the state machine allows it. Same status is an error here; `applyStatus` returns the order unchanged before calling this. */
+/** Why this status step is refused. `null` means the state machine allows it. Same status is an error here. `applyStatus` no-ops a second `returned` before calling this, and rejects every other repeat with this message. */
 export function transitionError(type: OrderType, from: OrderStatus, to: OrderStatus): string | null {
   if (from === to) return "Holat allaqachon shunday";
   if (!transitions[from].includes(to)) return `"${from}" holatidan "${to}" holatiga o'tib bo'lmaydi`;

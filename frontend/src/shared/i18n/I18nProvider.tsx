@@ -8,8 +8,9 @@ import { translate, type T } from "./translate";
 const LangContext = createContext<Lang>(DEFAULT_LANG);
 
 export function I18nProvider({ lang, children }: { lang: Lang; children: React.ReactNode }) {
-  // Browser only: on the server this module is shared between requests.
-  if (typeof window !== "undefined") setActiveLang(lang);
+  // format.ts reads this outside React. Set it before children render, on the server too,
+  // or money and dates hydrate in the default language while the copy follows the cookie.
+  setActiveLang(lang);
   useEffect(() => {
     document.documentElement.lang = LOCALE_TAGS[lang];
   }, [lang]);

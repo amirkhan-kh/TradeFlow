@@ -12,7 +12,7 @@ import { Button } from "@/shared/ui/Button";
 import { Field, Input, Select } from "@/shared/ui/Field";
 import { Modal } from "@/shared/ui/Modal";
 import { Chips, PageHeader, Pagination, SearchInput, Table } from "@/shared/ui/Page";
-import { TerritorySelect, type TerritoryOption } from "@/shared/ui/SearchSelect";
+import { SearchSelect, TerritorySelect, type TerritoryOption } from "@/shared/ui/SearchSelect";
 import { Alert, Empty, ErrorState, Loading } from "@/shared/ui/States";
 
 interface Client {
@@ -146,6 +146,7 @@ function ClientForm({ onDone }: { onDone: () => void }) {
   const [saving, setSaving] = useState(false);
   const [looking, setLooking] = useState(false);
   const [territory, setTerritory] = useState<TerritoryOption | null>(null);
+  const [priceList, setPriceList] = useState<{ id: number; name: string } | null>(null);
 
   async function lookup() {
     const el = form.current!.elements as unknown as Record<"inn" | "name" | "owner_name" | "address", HTMLInputElement>;
@@ -175,6 +176,7 @@ function ClientForm({ onDone }: { onDone: () => void }) {
           agent_id: f.agent_id || null,
           territory_id: territory?.id ?? null,
           channel_id: f.channel_id || null,
+          price_list_id: priceList?.id ?? null,
           region: territory?.name || f.region || undefined,
           lat: f.lat === "" || f.lat == null ? null : Number(f.lat),
           lng: f.lng === "" || f.lng == null ? null : Number(f.lng),
@@ -208,6 +210,17 @@ function ClientForm({ onDone }: { onDone: () => void }) {
       </Field>
       <Field label={t("Hudud")}>
         <TerritorySelect params={{ active: "true" }} name="territory_id" required value={territory} onChange={setTerritory} />
+      </Field>
+      <Field label={t("Narx turi")}>
+        <SearchSelect
+          path="/price-lists"
+          params={{ active: "true" }}
+          value={priceList}
+          onChange={setPriceList}
+          display={(item) => item.name}
+          placeholder={t("Asosiy narx")}
+          aria-label={t("Narx turi")}
+        />
       </Field>
       <Field label={t("Kanal")}>
         <Select name="channel_id" defaultValue="">

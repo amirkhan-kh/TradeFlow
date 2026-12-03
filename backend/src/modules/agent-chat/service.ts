@@ -1,4 +1,6 @@
+import { LANGS, type Lang } from "../../core/i18n.js";
 import { HttpError } from "../../core/http.js";
+import { logisticsProposals } from "../insights/service.js";
 import { complete } from "./llm.js";
 import { assertChatRate } from "./rate-limit.js";
 import { detectAgent } from "./route.js";
@@ -176,7 +178,15 @@ export async function chat(input: {
       reply,
       tool_rounds: rounds,
     });
-    return { reply, agent: resolvedAgent, tool_rounds: rounds, routed: resolvedAgent !== input.agent };
+    const lang = (LANGS as readonly string[]).includes(input.lang) ? (input.lang as Lang) : "uz";
+    const actions = resolvedAgent === "logistics" ? await logisticsProposals(lang) : [];
+    return {
+      reply,
+      agent: resolvedAgent,
+      tool_rounds: rounds,
+      routed: resolvedAgent !== input.agent,
+      ...(actions.length ? { actions } : {}),
+    };
   }
 
   throw new HttpError(502, "LLM juda ko'p tool chaqirdi");

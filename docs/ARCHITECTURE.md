@@ -19,7 +19,7 @@ Auth: JWT in `tf_token` httpOnly cookie (or `Bearer`). `frontend/src/proxy.ts` r
 |---|---|---|---|
 | auth | `auth` | `/login` | session cookie |
 | dashboard | `dashboard` | `/dashboard` | — |
-| insights | `insights` (service) | `/dashboard/insights` | — (read-only analysis, 5 agents); write actions via `/insights/actions` only |
+| insights | `insights` (service) | `/dashboard/insights` | — (read-only analysis, 5 agents); writes only via `POST /insights/actions`: `create_audit`, `assign_courier` (open delivery, not on an active trip), `draft_trip` (`trips.create`, stays draft). Chat may propose the logistics actions; the UI confirms them |
 | agent-chat | `agent-chat` (service, tools/) | Insights chat panels | — Q&A only (`POST /agents/chat`); LLM tools SELECT-only; default free Gemini Flash (cloud, no local RAM) |
 | warehouses | `warehouses` | `/dashboard/warehouses` | CRUD |
 | products | `products` | `/dashboard/products` | CRUD |
@@ -28,15 +28,17 @@ Auth: JWT in `tf_token` httpOnly cookie (or `Bearer`). `frontend/src/proxy.ts` r
 | suppliers | `suppliers` (service) | `/dashboard/suppliers`, finance tab | CRUD plus `balance`. `POST /suppliers/:id/payments` lowers the balance. Detail shows the ledger |
 | expenses | `expenses` | `/dashboard/reports` (Foyda) | `spent_on`, category `rent\|salary\|transport\|other`, amount, note. Rough P&L and cash list on `GET /expenses/pnl` |
 | reports | `reports` | `/dashboard/reports/debts`, `/sales`, `/builder` | Debts by territory. Sales by territory (AKB / OKB), category and channel. Pivot builder for orders, stock movements, payments and visits. Export is CSV. Excel needs a permit for sheetjs or exceljs |
-| clients | `clients` | `/dashboard/clients`, `/[id]` | CRUD, balance |
-| orders | `orders` (service) | `/dashboard/orders`, `/[id]` | create (`sale` / `shelf_return` / `exchange`). Shelf return ships stock in and credits the client. Exchange reserves the replacement, then ships both sides. Admin CSV status import previews, then commits in one transaction |
+| clients | `clients` | `/dashboard/clients`, `/[id]` | CRUD, balance, optional `price_list_id` |
+| orders | `orders` (service) | `/dashboard/orders`, `/[id]` | create (`sale` / `shelf_return` / `exchange`). The line price is the client's price list when that product has a row, otherwise `products.price`, and it is stored on the line. Shelf return ships stock in and credits the client. Exchange reserves the replacement, then ships both sides. Admin CSV status import previews, then commits in one transaction |
+| price-lists | `price-lists` | `/dashboard/settings/prices` (admin) | Named lists and per-product prices. A missing row uses the product price. Deactivating a list does not change a client who already has it. Deleting the list clears `clients.price_list_id` |
 | deliveries | `deliveries` | `/dashboard/deliveries` | courier, status |
 | payments | `payments` | `/dashboard/finance` | payment → balance down |
 | audits | `audits` (service) | `/dashboard/audits`, `/[id]` | counts, complete, approve |
-| agents | `agents` | `/dashboard/agents` | — (KPIs) |
+| agents | `agents` | `/dashboard/agents` | — (KPIs). A manager sees only agents in `manager_agents`. The revenue card uses the active agent `revenue` KPI: `manual` reads that plan, otherwise `users.monthly_plan` |
+| team | `team` | `/dashboard/staff/kpi` (admin) | Role KPI definitions and one supervisor per agent. Assigning an agent moves them. An empty list clears only that manager |
 | leads | `leads` | `/` demo form → `/dashboard/leads` | public create, status |
 | users | `users` | (no UI yet — task 2.4) | CRUD |
-| integrations | `integrations` (service, worker, providers/) | `/dashboard/integrations` (admin) | connections, outbox jobs, calls, 1C product/stock import |
+| integrations | `integrations` (service, worker, providers/) | `/dashboard/integrations` (admin) | connections, outbox jobs, calls, 1C product/stock import, outlet Telegram link codes |
 
 `service.ts` exists only where a rule spans tables. Pure CRUD = router + repository.
 
@@ -47,7 +49,7 @@ Auth: JWT in `tf_token` httpOnly cookie (or `Bearer`). `frontend/src/proxy.ts` r
    - `orders.type` is `sale` (default), `shelf_return`, or `exchange`. A return or exchange requires an active `return_reason_id`. Sale lines are `sale`; a shelf return is only `return` lines; an exchange needs at least one `return` and one `replace` line. Exchange `total` = discounted replace sum − return sum. A shelf return stores `subtotal` and `total` negative, so `SUM(total)` on shipped and delivered orders is the client debt for every type. Credit limit applies to a sale, and to an exchange only when `total > 0`.
    - `confirmed` reserves `sale` and `replace` lines only. A shelf return confirms with no stock change. `cancelled` from `confirmed` releases that reserve.
    - `shipped` of a sale or exchange consumes the reserve, writes `out`, adds `total` to the client balance, and creates a delivery. A shelf return writes one unlotted `in` per product (`return:{orderId}:{productId}`), adds its negative `total` to the balance, and creates no delivery. An exchange also writes those `in` movements for its `return` lines. `delivered` marks the delivery when one exists. `returned` stays the failed-delivery restock and is rejected for a shelf return or an exchange.
-   - `returned` (only from `shipped`, via delivery fail with `restock=true`): `in` movement per product (`idempotency_key = restock:{orderId}:{productId}`), quantity back, `changeBalance(-total)` once, delivery `failed`. No payment row — money already collected stays as credit. A second call sees `returned` and does nothing. Fail without `restock` leaves the order `shipped` (debt and stock stay out).
+   - `returned` (only from `shipped`, via delivery fail with `restock=true`): `in` movement per product (`idempotency_key = restock:{orderId}:{productId}`), quantity back, `changeBalance(-total)` once, delivery `failed`. No payment row — money already collected stays as credit. A second call sees `returned` and does nothing. A repeat of any other status is 409 (`Holat allaqachon shunday`) and writes nothing. Fail without `restock` leaves the order `shipped` (debt and stock stay out).
    - Admin `POST /orders/import` takes `{ csv, commit }`. `commit: false` previews each `number,status` row on this machine and writes nothing. Two legal steps for one number (confirmed, then shipped) are both ok. The same status is a row error. A skipped state is not filled in. `commit: true` writes only when every row is legal, inside one transaction; a stock conflict rolls the file back.
 3. **Credit limit**: create order rejected (409) if `credit_limit > 0` and `balance + total > credit_limit`.
 4. **Payment**: `amount > 0`, lowers client balance, same transaction. An expense (`amount > 0`, manager) is not a client or supplier balance. `GET /expenses/pnl?from&to` is a rough P&L: sales are `SUM(total)` of orders that were shipped in the UTC period (`shipped` or `delivered`; the period is the ship movement, not delivery), cost is current `products.cost × qty` with return lines negative, profit = sales − cost − expenses in the period. Cash in is client payments. Cash out is expenses plus supplier payments. A restock movement does not count as a sale. A supplier payment (`cash` / `card` / `transfer`, manager) lowers `suppliers.balance` in the same transaction. Confirming a receipt that names a supplier adds `ROUND(Σ qty × products.cost, 2)` and stores it on `warehouse_docs.ap_amount`. A supplier return subtracts the same figure. A document with no supplier posts nothing. The amount is frozen at confirm. A second confirm is 409 and does not post again. Balance may go negative when a payment exceeds the debt.
@@ -78,7 +80,8 @@ Auth: JWT in `tf_token` httpOnly cookie (or `Bearer`). `frontend/src/proxy.ts` r
 | `spot2d` Spot2D | in + upload | 7 `;`-CSV files (`spot2d/<file>`), `sync()` uploads multipart |
 | `iiko` iikoCloud | pull | `sync()` imports nomenclature → products by SKU |
 | `telephony` PBX | in | POST `call` (JSON/form, common aliases) → calls, client match by last 9 digits, lead for unknown |
-| `telegram`, `webhook` | out | messages / signed JSON (Zapier, Make, n8n) |
+| `telegram` | in + out | staff chat gets events. `POST telegram` is the outlet bot: `/start CODE` links a chat, a sale is created through `orders.create` (discount 0, note `Telegram`), and akt sverki reads the client ledger. The Telegram `update_id` is claimed in the same transaction before the order, so a retry does not create a second one. The bot reply is sent after commit |
+| `webhook` | out | signed JSON (Zapier, Make, n8n) |
 | `eskiz` Eskiz SMS | out | SMS to client phone (998XXXXXXXXX) on shipped / delivered / payment |
 
 Payment links (`GET /payments/links`, `checkout.ts`) build Payme/Click checkout URLs for every active payment integration. Online payments never come from the manual form (`POST /payments` accepts cash/card/transfer only); provider transactions live in `payment_transactions` (`UNIQUE(provider, external_id)`).

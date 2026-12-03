@@ -113,6 +113,12 @@ export const CATALOG: Record<string, Entry> = {
     en: "Posts order, payment, lead and stock events as messages to a Telegram group or channel.",
     ky: "Буйрутма, төлөм, лид жана кампа окуяларын Telegram тобуна же каналына билдирүү кылып жөнөтөт.",
   },
+  "Bot webhook": { ru: "Вебхук бота", en: "Bot webhook", ky: "Бот вебхугу" },
+  "Telegram setWebhook shu URL'ga. Savdo nuqtasi /start KOD bilan ulanadi, buyurtma yozadi va akt sverki so'raydi.": {
+    ru: "Telegram setWebhook на этот URL. Точка отправляет /start КОД, создаёт заказ и запрашивает акт сверки.",
+    en: "Point Telegram setWebhook at this URL. An outlet sends /start CODE, creates an order and asks for a reconciliation statement.",
+    ky: "Telegram setWebhook ушул URL'ге. Соода түйүнү /start КОД жөнөтөт, буйрутма жазат жана акты сурайт.",
+  },
   "Mijozga SMS: buyurtma yuklanganda va yetkazilganda, to'lov qabul qilinganda (qolgan qarz bilan). Mijoz telefoni +998 formatida bo'lishi kerak.": {
     ru: "SMS клиенту: при отгрузке и доставке заказа, при получении оплаты (с остатком долга). Телефон клиента должен быть в формате +998.",
     en: "SMS to the client: when an order ships and is delivered, and when a payment is received (with the remaining debt). The client's phone must be in +998 format.",

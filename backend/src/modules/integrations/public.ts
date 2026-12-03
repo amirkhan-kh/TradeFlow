@@ -8,6 +8,7 @@ import { setStockBySku } from "./imports.js";
 import { handleClick } from "./providers/click.js";
 import { handlePayme } from "./providers/payme.js";
 import { isSpot2dFile, spot2dCsv } from "./providers/spot2d.js";
+import { handleTelegram } from "./providers/telegram-bot.js";
 import { recordCall } from "./providers/telephony.js";
 import * as repo from "./repository.js";
 import { ctxOf } from "./service.js";
@@ -99,6 +100,11 @@ integrationsPublicRouter.post("/:token/click/:step", async (req, res) => {
   if (!step.success) throw notFound("Topilmadi");
   const body = Object.fromEntries(Object.entries(req.body ?? {}).map(([k, v]) => [k, v === undefined || v === null ? undefined : String(v)]));
   res.json(await handleClick(row, step.data, body));
+});
+
+integrationsPublicRouter.post("/:token/telegram", async (req, res) => {
+  const row = await integration(req, ["telegram"]);
+  res.json(await handleTelegram(row, req.body));
 });
 
 integrationsPublicRouter.post("/:token/call", async (req, res) => {

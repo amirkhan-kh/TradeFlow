@@ -2,7 +2,9 @@ import { Router } from "express";
 import { z } from "zod";
 import { allow } from "../../core/auth.js";
 import { HttpError, idParam, notFound, pageOf, parse } from "../../core/http.js";
+import { pool } from "../../core/db.js";
 import { activeProductCategoryName } from "../catalogs/repository.js";
+import { get as priceList, resolvePrices } from "../price-lists/repository.js";
 import * as repo from "./repository.js";
 
 const schema = z.object({
@@ -37,7 +39,19 @@ async function withCategory(input: z.infer<typeof schema>) {
 export const productsRouter = Router();
 
 productsRouter.get("/", async (req, res) => {
-  res.json(await repo.list({ ...pageOf(req), active: req.query.active === "true" ? true : undefined }));
+  const raw = req.query.price_list_id;
+  const listId = raw == null || raw === "" ? null : Number(raw);
+  if (listId != null && (!Number.isInteger(listId) || listId < 1)) throw new HttpError(422, "price_list_id noto'g'ri");
+  if (listId && !(await priceList(listId))) throw new HttpError(422, "Narx turi topilmadi");
+  const page = await repo.list({ ...pageOf(req), active: req.query.active === "true" ? true : undefined });
+  if (listId) {
+    const prices = await resolvePrices(pool, page.items.map((item: { id: number }) => item.id), listId);
+    for (const item of page.items as { id: number; price: number }[]) {
+      const price = prices.get(item.id);
+      if (price !== undefined) item.price = price;
+    }
+  }
+  res.json(page);
 });
 
 productsRouter.get("/categories", async (_req, res) => {

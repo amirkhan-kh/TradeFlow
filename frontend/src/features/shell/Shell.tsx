@@ -2,6 +2,7 @@
 
 import {
   Bot,
+  BadgePercent,
   BarChart3,
   Boxes,
   Building2,
@@ -90,6 +91,7 @@ const NAV = [
       ["/dashboard/settings", "Kompaniya", Building2],
       ["/dashboard/settings/territories", "Hududlar", MapPinned],
       ["/dashboard/settings/catalogs", "Kataloglar", Tags],
+      ["/dashboard/settings/prices", "Narx turlari", BadgePercent],
       ["/dashboard/activity", "Faoliyat jurnali", History],
       ["/dashboard/integrations", "Integratsiyalar", Plug],
     ],

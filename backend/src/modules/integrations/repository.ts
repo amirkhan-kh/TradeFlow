@@ -1,4 +1,4 @@
-import { pool, tx } from "../../core/db.js";
+import { pool, tx, type Db } from "../../core/db.js";
 import type { Config } from "./types.js";
 
 export interface IntegrationRow {
@@ -144,6 +144,113 @@ export function claimDue(limit: number) {
 
 export async function finishJob(jobId: number) {
   await pool.query(`UPDATE integration_jobs SET status='done', done_at=now(), last_error=NULL, attempts=attempts+1 WHERE id=$1`, [jobId]);
+}
+
+export interface TelegramLinkRow {
+  id: number;
+  client_id: number;
+  client_name: string;
+  agent_id: number | null;
+  code: string;
+  chat_id: string | null;
+  state: "idle" | "warehouse" | "lines";
+  warehouse_id: number | null;
+  draft: unknown;
+  linked_at: string | null;
+}
+
+const LINK_COLS = `l.id, l.client_id, c.name AS client_name, c.agent_id, l.code, l.chat_id::text AS chat_id,
+  l.state, l.warehouse_id, l.draft, l.linked_at`;
+
+export async function telegramLinks(integrationId: number) {
+  const { rows } = await pool.query<TelegramLinkRow>(
+    `SELECT ${LINK_COLS} FROM telegram_links l JOIN clients c ON c.id = l.client_id
+     WHERE l.integration_id = $1 ORDER BY l.created_at DESC LIMIT 100`,
+    [integrationId],
+  );
+  return rows;
+}
+
+export async function telegramByClient(db: Db, integrationId: number, clientId: number) {
+  const { rows } = await db.query<TelegramLinkRow>(
+    `SELECT ${LINK_COLS} FROM telegram_links l JOIN clients c ON c.id = l.client_id
+     WHERE l.integration_id = $1 AND l.client_id = $2 FOR UPDATE OF l`,
+    [integrationId, clientId],
+  );
+  return rows[0];
+}
+
+export async function telegramInsert(db: Db, integrationId: number, clientId: number, code: string, clientName: string) {
+  const { rows } = await db.query<TelegramLinkRow>(
+    `INSERT INTO telegram_links (integration_id, client_id, code) VALUES ($1,$2,$3)
+     ON CONFLICT DO NOTHING
+     RETURNING id, client_id, $4::text AS client_name, NULL::int AS agent_id, code, chat_id::text AS chat_id,
+       state, warehouse_id, draft, linked_at`,
+    [integrationId, clientId, code, clientName],
+  );
+  return rows[0];
+}
+
+export async function telegramByCode(db: Db, integrationId: number, code: string) {
+  const { rows } = await db.query<TelegramLinkRow>(
+    `SELECT ${LINK_COLS} FROM telegram_links l JOIN clients c ON c.id = l.client_id
+     WHERE l.integration_id = $1 AND l.code = $2 FOR UPDATE OF l`,
+    [integrationId, code],
+  );
+  return rows[0];
+}
+
+export async function telegramByChat(db: Db, integrationId: number, chatId: number) {
+  const { rows } = await db.query<TelegramLinkRow>(
+    `SELECT ${LINK_COLS} FROM telegram_links l JOIN clients c ON c.id = l.client_id
+     WHERE l.integration_id = $1 AND l.chat_id = $2::bigint FOR UPDATE OF l`,
+    [integrationId, chatId],
+  );
+  return rows[0];
+}
+
+export async function telegramClearChat(db: Db, integrationId: number, chatId: number, exceptId: number) {
+  await db.query(
+    `UPDATE telegram_links
+     SET chat_id = NULL, state = 'idle', warehouse_id = NULL, draft = '{}'::jsonb, linked_at = NULL
+     WHERE integration_id = $1 AND chat_id = $2::bigint AND id <> $3`,
+    [integrationId, chatId, exceptId],
+  );
+}
+
+export async function telegramBind(db: Db, id: number, chatId: number) {
+  await db.query(
+    `UPDATE telegram_links
+     SET chat_id = $2::bigint, linked_at = now(), state = 'idle', warehouse_id = NULL, draft = '{}'::jsonb
+     WHERE id = $1`,
+    [id, chatId],
+  );
+}
+
+export async function telegramSet(db: Db, id: number, state: TelegramLinkRow["state"], warehouseId: number | null, draft: unknown) {
+  await db.query(`UPDATE telegram_links SET state=$2, warehouse_id=$3, draft=$4::jsonb WHERE id=$1`, [
+    id,
+    state,
+    warehouseId,
+    JSON.stringify(draft),
+  ]);
+}
+
+/** Inserts the update first. The loser of a retry waits, then reads the winner's reply. */
+export async function telegramClaim(db: Db, integrationId: number, updateId: number) {
+  const inserted = await db.query(
+    `INSERT INTO telegram_updates (integration_id, update_id, reply) VALUES ($1,$2,'') ON CONFLICT DO NOTHING RETURNING update_id`,
+    [integrationId, updateId],
+  );
+  const { rows } = await db.query<{ reply: string }>(
+    `SELECT reply FROM telegram_updates WHERE integration_id=$1 AND update_id=$2 FOR UPDATE`,
+    [integrationId, updateId],
+  );
+  return { owner: inserted.rows.length > 0, reply: rows[0]?.reply ?? "" };
+}
+
+export async function telegramReply(db: Db, integrationId: number, updateId: number, reply: string) {
+  await db.query(`UPDATE telegram_updates SET reply=$3 WHERE integration_id=$1 AND update_id=$2`, [integrationId, updateId, reply]);
 }
 
 export async function failJob(jobId: number, error: string, final: boolean, retryInSec: number) {

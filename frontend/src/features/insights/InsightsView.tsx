@@ -12,7 +12,7 @@ import { useApi } from "@/shared/lib/useApi";
 import { Button, ButtonLink } from "@/shared/ui/Button";
 import { PageHeader } from "@/shared/ui/Page";
 import { Alert, ErrorState, Skeleton } from "@/shared/ui/States";
-import type { Finding, InsightAgent, InsightsData, Severity } from "./types";
+import { actionBody, type Finding, type InsightAgent, type InsightsData, type Severity } from "./types";
 
 const ICONS: Record<InsightAgent["key"], typeof Warehouse> = {
   stock: Warehouse,
@@ -47,12 +47,7 @@ export function InsightsView() {
     try {
       const res = await api<{ href: string }>("/insights/actions", {
         method: "POST",
-        json: {
-          agent: "audit",
-          type: f.action.type,
-          warehouse_id: f.action.warehouse_id,
-          auditor_id: f.action.auditor_id ?? null,
-        },
+        json: actionBody(f.action),
       });
       router.push(res.href);
     } catch (err) {
@@ -139,6 +134,7 @@ export function InsightsView() {
                                   <Button
                                     size="sm"
                                     className="w-full sm:w-auto"
+                                    data-action={f.action.type}
                                     disabled={busyKey === f.key}
                                     onClick={() => runAction(f)}
                                   >

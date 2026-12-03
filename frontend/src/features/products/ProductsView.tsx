@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Plus } from "lucide-react";
+import { Pencil, Plus, Tags } from "lucide-react";
 import { useState } from "react";
 import { useT } from "@/shared/i18n/I18nProvider";
 import { trData } from "@/shared/i18n/translate";
@@ -39,6 +39,7 @@ export function ProductsView() {
   const list = usePaged<Product>("/products");
   const cats = useApi<{ items: string[] }>("/products/categories");
   const [editing, setEditing] = useState<Partial<Product> | null>(null);
+  const [priced, setPriced] = useState<Product | null>(null);
 
   const soon = (d: string | null) => d && new Date(d).getTime() - Date.now() < 45 * 86_400_000;
 
@@ -88,6 +89,9 @@ export function ProductsView() {
                     <td className="text-ink-500 tabular-nums">{fmtNum(p.reserved)}</td>
                     <td className={soon(p.expires_at) ? "font-semibold text-amber-700" : "text-ink-500"}>{p.expires_at ? fmtDate(p.expires_at) : "—"}</td>
                     <td>
+                      <button onClick={() => setPriced(p)} className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-100 hover:text-ink-700" aria-label={t("Narx turlari")}>
+                        <Tags className="size-4" />
+                      </button>
                       <button onClick={() => setEditing(p)} className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-100 hover:text-ink-700" aria-label={t("Tahrirlash")}>
                         <Pencil className="size-4" />
                       </button>
@@ -101,6 +105,9 @@ export function ProductsView() {
         )}
       </div>
 
+      <Modal open={priced !== null} onClose={() => setPriced(null)} title={priced?.name ?? t("Narx turlari")} description={t("Asosiy narx: {sum}", { sum: priced ? fmtMoney(priced.price) : "" })}>
+        {priced && <ProductPrices productId={priced.id} />}
+      </Modal>
       <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing?.id ? t("Tovarni tahrirlash") : t("Yangi tovar")} wide>
         {editing && (
           <ProductForm
@@ -205,5 +212,24 @@ function ProductForm({ initial, onDone }: { initial: Partial<Product>; onDone: (
         {t("Saqlash")}
       </Button>
     </form>
+  );
+}
+
+function ProductPrices({ productId }: { productId: number }) {
+  const t = useT();
+  const prices = useApi<{ items: { list_id: number; list_name: string; active: boolean; price: number }[] }>(`/price-lists/product/${productId}`);
+  if (prices.error) return <ErrorState message={prices.error} onRetry={prices.reload} />;
+  if (prices.loading && !prices.data) return <Loading />;
+  if (!prices.data?.items.length) return <Empty title={t("Faqat asosiy narx")} hint={t("Bu tovar hali birorta narx turiga kiritilmagan.")} />;
+  return (
+    <Table head={[t("Narx turi"), t("Holat"), t("Narx")]}>
+      {prices.data.items.map((row) => (
+        <tr key={row.list_id}>
+          <td className="font-medium">{row.list_name}</td>
+          <td>{row.active ? t("Faol") : t("Nofaol")}</td>
+          <td className="font-semibold tabular-nums">{fmtMoney(row.price)}</td>
+        </tr>
+      ))}
+    </Table>
   );
 }

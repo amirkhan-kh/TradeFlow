@@ -45,7 +45,7 @@ const createSchema = z.object({
 });
 
 const statusSchema = z.object({
-  status: z.enum(["confirmed", "shipped", "delivered", "cancelled"]),
+  status: z.enum(["confirmed", "shipped", "delivered", "cancelled", "returned"]),
   courier_id: z.coerce.number().int().positive().nullish(),
   vehicle: z.string().trim().max(40).optional(),
 });

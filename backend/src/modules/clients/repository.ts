@@ -15,6 +15,7 @@ export interface ClientInput {
   channel_id?: number | null;
   lat?: number | null;
   lng?: number | null;
+  price_list_id?: number | null;
 }
 
 const COLS = [
@@ -31,6 +32,7 @@ const COLS = [
   "channel_id",
   "lat",
   "lng",
+  "price_list_id",
 ] as const;
 const values = (c: ClientInput) => COLS.map((k) => c[k] ?? null);
 
@@ -41,11 +43,12 @@ export async function list({ page, limit, q, status, territory_id }: PageQuery &
   const params = [q || null, status || null, territory_id ?? null];
   const [items, count] = await Promise.all([
     pool.query(
-      `SELECT c.*, u.full_name AS agent_name, t.name AS territory_name, ch.name AS channel_name,
+      `SELECT c.*, u.full_name AS agent_name, t.name AS territory_name, ch.name AS channel_name, pl.name AS price_list_name,
         (SELECT MAX(created_at) FROM orders o WHERE o.client_id = c.id) AS last_order_at
        FROM clients c LEFT JOIN users u ON u.id = c.agent_id
        LEFT JOIN territories t ON t.id = c.territory_id
        LEFT JOIN client_channels ch ON ch.id = c.channel_id
+       LEFT JOIN price_lists pl ON pl.id = c.price_list_id
        ${where} ORDER BY c.balance DESC, c.name LIMIT $4 OFFSET $5`,
       [...params, limit, (page - 1) * limit],
     ),
@@ -56,10 +59,11 @@ export async function list({ page, limit, q, status, territory_id }: PageQuery &
 
 export async function get(id: number) {
   const { rows } = await pool.query(
-    `SELECT c.*, u.full_name AS agent_name, t.name AS territory_name, ch.name AS channel_name
+    `SELECT c.*, u.full_name AS agent_name, t.name AS territory_name, ch.name AS channel_name, pl.name AS price_list_name
      FROM clients c LEFT JOIN users u ON u.id = c.agent_id
      LEFT JOIN territories t ON t.id = c.territory_id
-     LEFT JOIN client_channels ch ON ch.id = c.channel_id WHERE c.id=$1`,
+     LEFT JOIN client_channels ch ON ch.id = c.channel_id
+     LEFT JOIN price_lists pl ON pl.id = c.price_list_id WHERE c.id=$1`,
     [id],
   );
   return rows[0];

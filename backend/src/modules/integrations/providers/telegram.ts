@@ -62,6 +62,14 @@ export const telegram: Provider = {
     { key: "chat_id", label: "Chat ID", type: "text", required: true, placeholder: "-1001234567890", help: "Botni guruhga qo'shing; ID uchun @getidsbot" },
   ],
   events: ["order.created", "order.status_changed", "payment.created", "client.created", "lead.created", "stock.moved"],
+  endpoints: [
+    {
+      label: "Bot webhook",
+      method: "POST",
+      path: "telegram",
+      hint: "Telegram setWebhook shu URL'ga. Savdo nuqtasi /start KOD bilan ulanadi, buyurtma yozadi va akt sverki so'raydi.",
+    },
+  ],
   async test({ config }) {
     const { data } = await request<{ result: { username: string } }>(`https://api.telegram.org/bot${config.bot_token}/getMe`);
     await send(config, "<b>TradeFlow</b> ulandi. Hodisalar shu chatga keladi.");

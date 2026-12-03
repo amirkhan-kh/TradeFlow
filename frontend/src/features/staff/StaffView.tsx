@@ -7,7 +7,7 @@ import { api, qs } from "@/shared/lib/api";
 import { fmtDate } from "@/shared/lib/format";
 import { initials, ROLE_KEYS, ROLES } from "@/shared/lib/roles";
 import { useApi } from "@/shared/lib/useApi";
-import { Button } from "@/shared/ui/Button";
+import { Button, ButtonLink } from "@/shared/ui/Button";
 import { Select } from "@/shared/ui/Field";
 import { Modal } from "@/shared/ui/Modal";
 import { Chips, KpiCard, PageHeader, SearchInput } from "@/shared/ui/Page";
@@ -137,9 +137,14 @@ export function StaffView() {
         title={t("Xodimlar va rollar")}
         description={t("Kabinet yarating, rol bering, parolni tiklang va kirishlarni nazorat qiling")}
         actions={
-          <Button onClick={() => setDialog({ kind: "create" })}>
-            <UserPlus className="size-4" /> {t("Yangi xodim")}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink href="/dashboard/staff/kpi" variant="secondary">
+              {t("KPI va jamoa")}
+            </ButtonLink>
+            <Button onClick={() => setDialog({ kind: "create" })}>
+              <UserPlus className="size-4" /> {t("Yangi xodim")}
+            </Button>
+          </div>
         }
       />
 

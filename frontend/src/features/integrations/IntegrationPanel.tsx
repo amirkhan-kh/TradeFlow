@@ -10,6 +10,7 @@ import { useApi } from "@/shared/lib/useApi";
 import { StatusBadge } from "@/shared/ui/Badge";
 import { Button } from "@/shared/ui/Button";
 import { Empty, ErrorState, Loading } from "@/shared/ui/States";
+import { TelegramLinks } from "./TelegramLinks";
 import { inboundUrl, type Integration } from "./types";
 
 interface Job {
@@ -98,6 +99,8 @@ export function IntegrationPanel({ integration, eventLabels, onChanged }: { inte
           ))}
         </section>
       )}
+
+      {p.key === "telegram" && <TelegramLinks integrationId={integration.id} />}
 
       {p.events.length > 0 && (
         <section>

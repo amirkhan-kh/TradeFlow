@@ -27,6 +27,11 @@ export const warehouse = {
   },
   Yuborish: { ru: "Отправить", en: "Send", ky: "Жөнөтүү" },
   "Ma'lumot olinmoqda…": { ru: "Данные загружаются…", en: "Fetching data…", ky: "Маалымат алынууда…" },
+  "Bu amal yozilmagan — tasdiqlang": {
+    ru: "Это действие ещё не записано — подтвердите",
+    en: "This action is not saved yet — confirm it",
+    ky: "Бул аракет жазыла элек — ырастаңыз",
+  },
   "Chat faqat savol-javob — amallar tugmalar orqali": {
     ru: "Чат только для вопросов — действия через кнопки",
     en: "Chat is Q&A only — use buttons for actions",

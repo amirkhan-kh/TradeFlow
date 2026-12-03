@@ -20,6 +20,8 @@ interface ClientOption extends Option {
   region: string;
   balance: number;
   credit_limit: number;
+  price_list_id: number | null;
+  price_list_name: string | null;
 }
 interface ProductOption extends Option {
   sku: string;
@@ -74,6 +76,26 @@ export function OrderForm({ initialType = "sale", onDone }: { initialType?: Orde
     setDiscount(0);
     setLines([blank()]);
     setReplace([blank()]);
+  }
+
+  async function chooseClient(next: ClientOption | null) {
+    setClient(next);
+    const ids = [...lines, ...replace].flatMap((line) => (line.product ? [line.product.id] : []));
+    if (!ids.length) return;
+    const query = new URLSearchParams({ product_ids: ids.join(",") });
+    if (next?.price_list_id) query.set("list_id", String(next.price_list_id));
+    try {
+      const quote = await api<{ items: { product_id: number; price: number }[] }>(`/price-lists/quote?${query}`);
+      const map = new Map(quote.items.map((item) => [item.product_id, item.price]));
+      const patch = (rows: Line[]) =>
+        rows.map((line) =>
+          line.product && map.has(line.product.id) ? { ...line, product: { ...line.product, price: map.get(line.product.id)! } } : line,
+        );
+      setLines(patch);
+      setReplace(patch);
+    } catch (err) {
+      setError((err as Error).message);
+    }
   }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -144,7 +166,7 @@ export function OrderForm({ initialType = "sale", onDone }: { initialType?: Orde
             path="/clients"
             required
             value={client}
-            onChange={setClient}
+            onChange={chooseClient}
             display={(c) => `${c.name} — ${c.region}`}
             hint={(c) => t("Qarz {debt} · limit {limit}", { debt: fmtMoney(c.balance), limit: c.credit_limit ? fmtMoney(c.credit_limit) : t("cheksiz") })}
           />
@@ -158,8 +180,9 @@ export function OrderForm({ initialType = "sale", onDone }: { initialType?: Orde
         label={type === "sale" ? t("Tovarlar") : t("Qaytariladigan tovarlar")}
         lines={type === "exchange" ? lines : saleLike}
         setLines={setLines}
+        listId={client?.price_list_id}
       />
-      {type === "exchange" && <LineEditor label={t("Beriladigan tovarlar")} lines={replace} setLines={setReplace} />}
+      {type === "exchange" && <LineEditor label={t("Beriladigan tovarlar")} lines={replace} setLines={setReplace} listId={client?.price_list_id} />}
 
       <div className="grid gap-4 sm:grid-cols-2">
         {type !== "shelf_return" && (
@@ -195,6 +218,7 @@ export function OrderForm({ initialType = "sale", onDone }: { initialType?: Orde
           <span>{t("Jami")}</span>
           <span className="tabular-nums">{fmtMoney(total)}</span>
         </div>
+        {client?.price_list_name && <p className="mt-2 text-xs text-ink-500">{t("Narx turi: {name}", { name: client.price_list_name })}</p>}
         {client && type !== "shelf_return" && (
           <p className={`mt-2 text-xs ${overLimit ? "font-semibold text-red-600" : "text-ink-500"}`}>
             {t("Mijoz qarzi: {debt} / limit {limit}", { debt: fmtMoney(client.balance), limit: client.credit_limit ? fmtMoney(client.credit_limit) : t("cheksiz") })}
@@ -213,7 +237,17 @@ export function OrderForm({ initialType = "sale", onDone }: { initialType?: Orde
   );
 }
 
-function LineEditor({ label, lines, setLines }: { label: string; lines: Line[]; setLines: (next: Line[] | ((prev: Line[]) => Line[])) => void }) {
+function LineEditor({
+  label,
+  lines,
+  setLines,
+  listId,
+}: {
+  label: string;
+  lines: Line[];
+  setLines: (next: Line[] | ((prev: Line[]) => Line[])) => void;
+  listId?: number | null;
+}) {
   const t = useT();
   const update = (i: number, patch: Partial<Line>) => setLines((current) => current.map((line, j) => (j === i ? { ...line, ...patch } : line)));
 
@@ -227,7 +261,7 @@ function LineEditor({ label, lines, setLines }: { label: string; lines: Line[]; 
             <div key={i} className="grid grid-cols-[1fr_90px_36px] gap-2">
               <SearchSelect<ProductOption>
                 path="/products"
-                params={{ active: "true" }}
+                params={{ active: "true", price_list_id: listId ? String(listId) : undefined }}
                 required
                 aria-label={t("Tovar")}
                 placeholder={t("Tovar qidiring…")}

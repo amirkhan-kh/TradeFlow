@@ -51,19 +51,22 @@ agentsRouter.get("/", async (req, res) => {
     if (!Number.isInteger(n) || n < 1) throw new HttpError(422, "territory_id noto'g'ri");
     territoryId = n;
   }
+  const supervisorId = req.user?.role === "manager" ? req.user.id : null;
   const [agents, couriers] = await Promise.all([
     pool.query(
       `
-      SELECT u.id, u.full_name, u.phone, u.region, u.territory_id, t.name AS territory_name, u.monthly_plan,
+      SELECT u.id, u.full_name, u.phone, u.region, u.territory_id, t.name AS territory_name,
+        CASE WHEN d.plan_source = 'manual' THEN d.plan ELSE u.monthly_plan END AS monthly_plan,
         COALESCE(m.revenue, 0) AS revenue_month,
         COALESCE(m.orders, 0)::int AS orders_month,
         COALESCE(pm.revenue, 0) AS revenue_prev_month,
         (SELECT COUNT(*) FROM clients c WHERE c.agent_id = u.id)::int AS clients,
         (SELECT COUNT(DISTINCT o.client_id) FROM orders o WHERE o.agent_id = u.id AND o.created_at >= date_trunc('month', now()))::int AS active_clients,
         (SELECT COALESCE(SUM(c.balance),0) FROM clients c WHERE c.agent_id = u.id AND c.balance > 0) AS clients_debt,
-        ROUND(100.0 * COALESCE(m.revenue,0) / NULLIF(u.monthly_plan,0), 1) AS plan_pct
+        ROUND(100.0 * COALESCE(m.revenue,0) / NULLIF(CASE WHEN d.plan_source = 'manual' THEN d.plan ELSE u.monthly_plan END, 0), 1) AS plan_pct
       FROM users u
       LEFT JOIN territories t ON t.id = u.territory_id
+      LEFT JOIN kpi_definitions d ON d.role = 'agent' AND d.metric = 'revenue' AND d.active
       LEFT JOIN LATERAL (
         SELECT SUM(total) AS revenue, COUNT(*) AS orders FROM orders o
         WHERE o.agent_id = u.id AND o.status IN ('shipped','delivered') AND o.created_at >= date_trunc('month', now())
@@ -75,8 +78,9 @@ agentsRouter.get("/", async (req, res) => {
       ) pm ON TRUE
       WHERE u.role = 'agent' AND u.active
         AND ($1::int IS NULL OR u.territory_id = $1)
+        AND ($2::int IS NULL OR u.id IN (SELECT agent_id FROM manager_agents WHERE supervisor_id = $2))
       ORDER BY revenue_month DESC`,
-      [territoryId],
+      [territoryId, supervisorId],
     ),
     pool.query(`
       SELECT u.id, u.full_name, u.phone,

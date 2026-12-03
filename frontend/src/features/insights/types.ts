@@ -1,10 +1,52 @@
 export type Severity = "high" | "medium" | "low";
 
-export interface InsightAction {
-  type: "create_audit";
-  label: string;
-  warehouse_id: number;
-  auditor_id?: number | null;
+export type InsightAction =
+  | {
+      type: "create_audit";
+      label: string;
+      warehouse_id: number;
+      auditor_id?: number | null;
+    }
+  | {
+      type: "assign_courier";
+      label: string;
+      delivery_id: number;
+      courier_id: number;
+    }
+  | {
+      type: "draft_trip";
+      label: string;
+      delivery_ids: number[];
+      courier_id: number;
+      warehouse_id: number | null;
+    };
+
+export type LogisticsProposal = Extract<InsightAction, { type: "assign_courier" | "draft_trip" }> & { detail: string };
+
+export function actionBody(action: InsightAction | LogisticsProposal) {
+  if (action.type === "create_audit") {
+    return {
+      agent: "audit" as const,
+      type: action.type,
+      warehouse_id: action.warehouse_id,
+      auditor_id: action.auditor_id ?? null,
+    };
+  }
+  if (action.type === "assign_courier") {
+    return {
+      agent: "logistics" as const,
+      type: action.type,
+      delivery_id: action.delivery_id,
+      courier_id: action.courier_id,
+    };
+  }
+  return {
+    agent: "logistics" as const,
+    type: action.type,
+    delivery_ids: action.delivery_ids,
+    courier_id: action.courier_id,
+    warehouse_id: action.warehouse_id ?? null,
+  };
 }
 
 export interface Finding {

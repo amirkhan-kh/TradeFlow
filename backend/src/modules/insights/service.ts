@@ -1,17 +1,31 @@
 import { phrase, type Lang } from "../../core/i18n.js";
-import { HttpError } from "../../core/http.js";
-import * as audits from "../audits/service.js";
 import { INSIGHTS, type InsightKey } from "./messages.js";
 import * as repo from "./repository.js";
 
 type Severity = "high" | "medium" | "low";
 
-export type InsightAction = {
-  type: "create_audit";
-  label: string;
-  warehouse_id: number;
-  auditor_id?: number | null;
-};
+export type InsightAction =
+  | {
+      type: "create_audit";
+      label: string;
+      warehouse_id: number;
+      auditor_id?: number | null;
+    }
+  | {
+      type: "assign_courier";
+      label: string;
+      delivery_id: number;
+      courier_id: number;
+    }
+  | {
+      type: "draft_trip";
+      label: string;
+      delivery_ids: number[];
+      courier_id: number;
+      warehouse_id: number | null;
+    };
+
+export type LogisticsProposal = Extract<InsightAction, { type: "assign_courier" | "draft_trip" }> & { detail: string };
 
 interface Finding {
   key: string;
@@ -68,6 +82,8 @@ export async function run(lang: Lang) {
     lateRows,
     failedRows,
     suggestedAuditor,
+    freeLate,
+    courierLoads,
   ] = await Promise.all([
     repo.stockCover(),
     repo.expiring(),
@@ -88,6 +104,8 @@ export async function run(lang: Lang) {
     repo.lateDeliveryRows({ limit: 8 }),
     repo.failedDeliveryRows({ limit: 5 }),
     repo.leastBusyAuditor(),
+    repo.freeLateDeliveries(12),
+    repo.courierLoads(),
   ]);
 
   const stock: Finding[] = cover
@@ -326,6 +344,7 @@ export async function run(lang: Lang) {
     action: null,
   });
 
+  const logisticsPlan = buildLogisticsActions(freeLate, courierLoads, t);
   const logistics: Finding[] = [];
   if (late[0].count > 0) {
     logistics.push({
@@ -334,7 +353,7 @@ export async function run(lang: Lang) {
       title: t("{n} ta yetkazish kechikmoqda", { n: late[0].count }),
       detail: t("Rejalashtirilgan sanadan o'tib ketgan. Kuryerlarni qayta taqsimlang."),
       href: "/dashboard/deliveries?status=pending",
-      action: null,
+      action: logisticsPlan.draft,
     });
   }
   if (late[0].failed > 0) {
@@ -363,7 +382,7 @@ export async function run(lang: Lang) {
         date: d.scheduled_at,
       }),
       href: `/dashboard/deliveries?status=${d.status}`,
-      action: null,
+      action: logisticsPlan.byDelivery.get(Number(d.id)) ?? null,
     });
   }
   for (const d of failedRows) {
@@ -397,19 +416,65 @@ export async function run(lang: Lang) {
   return { generated_at: new Date().toISOString(), forecast_next_month: next, agents };
 }
 
-/** One write-path from an insight finding. Audit agent: create_audit. */
-export async function applyAction(
-  input: { agent: "audit"; type: "create_audit"; warehouse_id: number; auditor_id?: number | null },
-  userId: number,
+function pickCourier(loads: { id: number }[], exclude?: number | null) {
+  const skip = exclude == null ? null : Number(exclude);
+  return loads.find((c) => c.id !== skip)?.id ?? null;
+}
+
+function sharedWarehouse(rows: { warehouse_id: number }[]) {
+  const ids = new Set(rows.map((d) => Number(d.warehouse_id)));
+  return ids.size === 1 ? Number(rows[0].warehouse_id) : null;
+}
+
+function buildLogisticsActions(
+  freeLate: Awaited<ReturnType<typeof repo.freeLateDeliveries>>,
+  loads: { id: number }[],
+  t: (key: InsightKey, vars?: Record<string, string | number>) => string,
 ) {
-  if (input.agent !== "audit" || input.type !== "create_audit") {
-    throw new HttpError(422, "Ma'lumotlar noto'g'ri");
+  const draftCourier = pickCourier(loads);
+  const draft: InsightAction | null =
+    freeLate.length > 0 && draftCourier != null
+      ? {
+          type: "draft_trip",
+          label: t("Qoralama reys"),
+          delivery_ids: freeLate.map((d) => Number(d.id)),
+          courier_id: draftCourier,
+          warehouse_id: sharedWarehouse(freeLate),
+        }
+      : null;
+  const byDelivery = new Map<number, InsightAction>();
+  for (const d of freeLate) {
+    const courierId = pickCourier(loads, d.courier_id);
+    if (courierId == null) continue;
+    byDelivery.set(Number(d.id), {
+      type: "assign_courier",
+      label: t("Kuryer biriktirish"),
+      delivery_id: Number(d.id),
+      courier_id: courierId,
+    });
   }
-  let auditorId = input.auditor_id ?? null;
-  if (auditorId == null) auditorId = await repo.leastBusyAuditor();
-  const audit = await audits.create(
-    { warehouse_id: input.warehouse_id, auditor_id: auditorId, note: "Aqlli agent: inventarizatsiya" },
-    userId,
-  );
-  return { audit, href: `/dashboard/audits/${audit.id}` };
+  return { draft, byDelivery };
+}
+
+/** Proposals the assistant shows. The chat does not write; the UI confirms via POST /insights/actions. */
+export async function logisticsProposals(lang: Lang): Promise<LogisticsProposal[]> {
+  const t = (key: InsightKey, vars?: Record<string, string | number>) => phrase(INSIGHTS, lang, key, vars);
+  const [freeLate, loads] = await Promise.all([repo.freeLateDeliveries(12), repo.courierLoads()]);
+  const plan = buildLogisticsActions(freeLate, loads, t);
+  const out: LogisticsProposal[] = [];
+  if (plan.draft) {
+    out.push({
+      ...plan.draft,
+      detail: t("{n} ta kechikkan yetkazishdan qoralama reys", { n: plan.draft.delivery_ids.length }),
+    });
+  }
+  for (const d of freeLate.slice(0, 5)) {
+    const action = plan.byDelivery.get(Number(d.id));
+    if (!action || action.type !== "assign_courier") continue;
+    out.push({
+      ...action,
+      detail: t("{client}: buyurtma {order}", { client: d.client_name, order: d.order_number }),
+    });
+  }
+  return out;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { LoaderCircle, MessageSquarePlus, Send } from "lucide-react";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { useT } from "@/shared/i18n/I18nProvider";
 import { api, ApiError } from "@/shared/lib/api";
@@ -8,8 +9,9 @@ import { Button } from "@/shared/ui/Button";
 import { LogoMark } from "@/shared/ui/Logo";
 import { Alert } from "@/shared/ui/States";
 import { AGENTS, type AgentKey } from "./agents";
+import { actionBody, type LogisticsProposal } from "./types";
 
-type Msg = { role: "user" | "assistant"; content: string };
+type Msg = { role: "user" | "assistant"; content: string; actions?: LogisticsProposal[] };
 
 export function AssistantView() {
   const t = useT();
@@ -18,6 +20,8 @@ export function AssistantView() {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmKey, setConfirmKey] = useState<string | null>(null);
+  const [confirmed, setConfirmed] = useState<Record<string, string>>({});
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const placeholder = t(AGENTS.find((a) => a.key === agent)?.example ?? AGENTS[0].example);
@@ -42,12 +46,12 @@ export function AssistantView() {
     setError(null);
     scrollDown();
     try {
-      const res = await api<{ reply: string; agent: AgentKey }>("/agents/chat", {
+      const res = await api<{ reply: string; agent: AgentKey; actions?: LogisticsProposal[] }>("/agents/chat", {
         method: "POST",
         json: { agent: "auto", messages: next },
       });
       if (res.agent) setAgent(res.agent);
-      setMessages([...next, { role: "assistant", content: res.reply }]);
+      setMessages([...next, { role: "assistant", content: res.reply, actions: res.actions }]);
       scrollDown();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t("Xatolik yuz berdi"));
@@ -55,6 +59,20 @@ export function AssistantView() {
     } finally {
       setBusy(false);
       inputRef.current?.focus();
+    }
+  }
+
+  async function confirm(key: string, action: LogisticsProposal) {
+    if (confirmKey || confirmed[key]) return;
+    setConfirmKey(key);
+    setError(null);
+    try {
+      const res = await api<{ href: string }>("/insights/actions", { method: "POST", json: actionBody(action) });
+      setConfirmed((prev) => ({ ...prev, [key]: res.href }));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t("Xatolik yuz berdi"));
+    } finally {
+      setConfirmKey(null);
     }
   }
 
@@ -111,6 +129,37 @@ export function AssistantView() {
                   }`}
                 >
                   {m.content}
+                  {m.actions && m.actions.length > 0 && (
+                    <ul className="mt-3 space-y-2 whitespace-normal border-t border-ink-200 pt-3">
+                      <li className="text-xs text-ink-500">{t("Bu amal yozilmagan — tasdiqlang")}</li>
+                      {m.actions.map((action, j) => {
+                        const key = `${i}-${j}`;
+                        const href = confirmed[key];
+                        return (
+                          <li key={key} data-proposal={action.type} className="rounded-xl bg-white px-3 py-2 ring-1 ring-ink-200">
+                            <p className="text-xs font-semibold text-ink-900">{action.label}</p>
+                            <p className="mt-0.5 text-xs text-ink-500">{action.detail}</p>
+                            <div className="mt-2">
+                              {href ? (
+                                <Link href={href} className="text-xs font-semibold text-brand-700 hover:text-brand-800">
+                                  {t("Ochish")}
+                                </Link>
+                              ) : (
+                                <Button
+                                  size="sm"
+                                  data-confirm={action.type}
+                                  disabled={confirmKey === key}
+                                  onClick={() => void confirm(key, action)}
+                                >
+                                  {confirmKey === key ? t("Yuklanmoqda…") : t("Tasdiqlash")}
+                                </Button>
+                              )}
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
                 </div>
               </li>
             ))}

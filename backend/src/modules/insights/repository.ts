@@ -323,6 +323,49 @@ export const failedDeliveryRows = (f: LogisticsFilter = {}) =>
     [f.courier ?? null, clampLimit(f.limit, 15)],
   );
 
+/** Late open deliveries that are not already on a draft or on-route trip. */
+export const freeLateDeliveries = (limit = 12) =>
+  rows<{
+    id: number;
+    courier_id: number | null;
+    status: string;
+    warehouse_id: number;
+    client_name: string;
+    order_number: string;
+  }>(
+    `
+    SELECT d.id, d.courier_id, d.status, o.warehouse_id, c.name AS client_name, o.number AS order_number
+    FROM deliveries d
+    JOIN orders o ON o.id = d.order_id
+    JOIN clients c ON c.id = o.client_id
+    WHERE d.status IN ('pending','on_route')
+      AND d.scheduled_at < current_date
+      AND NOT EXISTS (
+        SELECT 1 FROM trip_stops s
+        JOIN trips t ON t.id = s.trip_id
+        WHERE s.delivery_id = d.id AND t.status IN ('draft','on_route')
+      )
+    ORDER BY d.scheduled_at ASC, d.id ASC
+    LIMIT $1`,
+    [clampLimit(limit, 12, 12)],
+  );
+
+/** Active couriers, lightest open load first. */
+export const courierLoads = () =>
+  rows<{ id: number; open_count: number }>(`
+    SELECT u.id, COUNT(d.id)::int AS open_count
+    FROM users u
+    LEFT JOIN deliveries d ON d.courier_id = u.id AND d.status IN ('pending','on_route')
+    WHERE u.role = 'courier' AND u.active
+    GROUP BY u.id
+    ORDER BY COUNT(d.id), u.id`);
+
+export async function leastBusyCourier(excludeId?: number | null) {
+  const loads = await courierLoads();
+  const skip = excludeId == null ? null : Number(excludeId);
+  return loads.find((c) => c.id !== skip)?.id ?? null;
+}
+
 /** Open load (pending+on_route) per courier, heaviest first. Unassigned counted as «biriktirilmagan». */
 export const courierOpenLoad = (f: LogisticsFilter = {}) => {
   const status = f.status && OPEN_STATUSES.has(f.status) ? f.status : null;

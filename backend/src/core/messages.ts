@@ -567,4 +567,22 @@ export const MESSAGES: Record<string, Entry> = {
   },
   "Bitrix24 CRM'ga ulanish bor": { ru: "Подключение к Bitrix24 CRM есть", en: "Connected to Bitrix24 CRM", ky: "Bitrix24 CRM'ге туташуу бар" },
   "Akkaunt: {name}": { ru: "Аккаунт: {name}", en: "Account: {name}", ky: "Аккаунт: {name}" },
+  "Narx turi topilmadi yoki faol emas": {
+    ru: "Вид цен не найден или неактивен",
+    en: "Price list not found or inactive",
+    ky: "Баа түрү табылган жок же активдүү эмес",
+  },
+  "Narx turi topilmadi": { ru: "Вид цен не найден", en: "Price list not found", ky: "Баа түрү табылган жок" },
+  "Bunday narx turi allaqachon mavjud": { ru: "Такой вид цен уже есть", en: "That price list already exists", ky: "Мындай баа түрү мурунтан бар" },
+  "price_list_id noto'g'ri": { ru: "Неверный price_list_id", en: "Invalid price_list_id", ky: "price_list_id туура эмес" },
+  "product_ids noto'g'ri": { ru: "Неверные product_ids", en: "Invalid product_ids", ky: "product_ids туура эмес" },
+  "Narx topilmadi": { ru: "Цена не найдена", en: "Price not found", ky: "Баа табылган жок" },
+  "Rol noto'g'ri": { ru: "Неверная роль", en: "Invalid role", ky: "Роль туура эмес" },
+  "KPI topilmadi": { ru: "KPI не найден", en: "KPI not found", ky: "KPI табылган жок" },
+  "Rahbar topilmadi yoki bu menejer emas": {
+    ru: "Руководитель не найден или это не менеджер",
+    en: "Supervisor not found or not a manager",
+    ky: "Жетекчи табылган жок же бул менеджер эмес",
+  },
+  "Agent topilmadi yoki faol emas": { ru: "Агент не найден или неактивен", en: "Agent not found or inactive", ky: "Агент табылган жок же активдүү эмес" },
 };

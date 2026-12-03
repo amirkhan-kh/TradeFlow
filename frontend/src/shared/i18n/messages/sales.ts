@@ -174,6 +174,11 @@ export const sales = {
   "Buyurtma topilmadi": { ru: "Заказы не найдены", en: "No orders found", ky: "Буйрутма табылган жок" },
   "Filtrni o'zgartiring yoki yangi buyurtma yarating": { ru: "Измените фильтр или создайте новый заказ", en: "Change the filter or create a new order", ky: "Чыпканы өзгөртүңүз же жаңы буйрутма түзүңүз" },
   "Narxlar tovar kartochkasidan olinadi": { ru: "Цены берутся из карточки товара", en: "Prices come from the product card", ky: "Баалар товардын карточкасынан алынат" },
+  "Narxlar mijozning narx turidan olinadi. Turda yo'q tovar asosiy narxda ketadi.": {
+    ru: "Цены берутся из вида цен клиента. Товар без строки идёт по базовой цене.",
+    en: "Prices come from the client's price list. A product without a row uses the base price.",
+    ky: "Баалар кардардын баа түрүнөн алынат. Түрдө жок товар негизги баа менен кетет.",
+  },
   Tasdiqlash: { ru: "Подтвердить", en: "Confirm", ky: "Ырастоо" },
   Yuklash: { ru: "Отгрузить", en: "Ship", ky: "Жүктөө" },
   "Buyurtmani bekor qilasizmi?": { ru: "Отменить заказ?", en: "Cancel this order?", ky: "Буйрутманы жокко чыгарасызбы?" },

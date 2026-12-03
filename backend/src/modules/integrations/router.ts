@@ -7,6 +7,7 @@ import { DATASET_NAMES, datasetLabel } from "./feeds.js";
 import { describe, localizer, PROVIDERS } from "./catalog.js";
 import * as repo from "./repository.js";
 import * as service from "./service.js";
+import { issueCode, listLinks } from "./providers/telegram-bot.js";
 import { EVENTS } from "./types.js";
 
 const base = {
@@ -30,6 +31,15 @@ integrationsRouter.get("/providers", (req, res) => {
     events: Object.fromEntries(Object.entries(EVENTS).map(([k, v]) => [k, tx(v)])),
     datasets: DATASET_NAMES.map((d) => ({ key: d, label: tx(datasetLabel(d)) })),
   });
+});
+
+integrationsRouter.get("/:id/telegram", async (req, res) => {
+  res.json(await listLinks(idParam(req)));
+});
+
+integrationsRouter.post("/:id/telegram/codes", async (req, res) => {
+  const body = parse(z.object({ client_id: z.coerce.number().int().positive() }), req.body);
+  res.json(await issueCode(idParam(req), body.client_id));
 });
 
 integrationsRouter.get("/", async (req, res) => {

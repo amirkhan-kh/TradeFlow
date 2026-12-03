@@ -172,7 +172,7 @@ export function OrdersList() {
         open={draft !== null}
         onClose={() => setDraft(null)}
         title={t(draft === "shelf_return" ? "Javondan qaytarish" : draft === "exchange" ? "Almashtirish" : "Yangi buyurtma")}
-        description={t("Narxlar tovar kartochkasidan olinadi")}
+        description={t("Narxlar mijozning narx turidan olinadi. Turda yo'q tovar asosiy narxda ketadi.")}
         wide
       >
         {draft && (

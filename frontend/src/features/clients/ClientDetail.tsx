@@ -9,6 +9,7 @@ import { fmtDate, fmtMoney } from "@/shared/lib/format";
 import { useApi } from "@/shared/lib/useApi";
 import { Button } from "@/shared/ui/Button";
 import { Field, Input } from "@/shared/ui/Field";
+import { SearchSelect } from "@/shared/ui/SearchSelect";
 import { Modal } from "@/shared/ui/Modal";
 import { Table } from "@/shared/ui/Page";
 import { Alert, Empty, ErrorState, Loading } from "@/shared/ui/States";
@@ -30,6 +31,9 @@ interface ClientFull {
   agent_name: string | null;
   credit_limit: number;
   balance: number;
+  channel_id: number | null;
+  price_list_id: number | null;
+  price_list_name: string | null;
   lat: number | null;
   lng: number | null;
   ledger: { kind: "order" | "payment"; ref: string; debit: number; credit: number; at: string }[];
@@ -41,6 +45,7 @@ export function ClientDetail({ id }: { id: string }) {
   const [pay, setPay] = useState(false);
   const [link, setLink] = useState(false);
   const [geo, setGeo] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
 
   if (error) return <ErrorState message={error} onRetry={reload} />;
   if (loading && !c) return <Loading />;
@@ -79,6 +84,12 @@ export function ClientDetail({ id }: { id: string }) {
           </p>
           <p className="flex items-center gap-2 text-ink-700">
             <MapPin className="size-4 text-ink-400" /> {c.address ?? c.territory_name ?? c.region}
+          </p>
+          <p className="flex items-center justify-between gap-2 text-ink-700">
+            <span>{t("Narx turi")}: {c.price_list_name ?? t("Asosiy narx")}</span>
+            <button type="button" onClick={() => setListOpen(true)} className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-100 hover:text-ink-700" aria-label={t("Narx turini tahrirlash")}>
+              <Pencil className="size-3.5" />
+            </button>
           </p>
           <p className="flex items-center gap-2 text-ink-700">
             <FileText className="size-4 text-ink-400" /> INN: {c.inn ?? "—"}
@@ -157,6 +168,17 @@ export function ClientDetail({ id }: { id: string }) {
       <Modal open={link} onClose={() => setLink(false)} title={t("Onlayn to'lov havolasi")} description={t("Payme / Click havolasini mijozga SMS yoki Telegram orqali yuboring")}>
         {link && <PaymentLinks clientId={c.id} debt={c.balance} />}
       </Modal>
+      <Modal open={listOpen} onClose={() => setListOpen(false)} title={t("Narx turi")}>
+        {listOpen && (
+          <PriceListForm
+            client={c}
+            onDone={() => {
+              setListOpen(false);
+              reload();
+            }}
+          />
+        )}
+      </Modal>
       <Modal open={geo} onClose={() => setGeo(false)} title={t("Koordinatalarni tahrirlash")}>
         {geo && (
           <GeoForm
@@ -196,6 +218,7 @@ function GeoForm({ client, onDone }: { client: ClientFull; onDone: () => void })
           agent_id: client.agent_id,
           credit_limit: client.credit_limit,
           territory_id: client.territory_id,
+          price_list_id: client.price_list_id,
           lat: f.lat === "" ? null : Number(f.lat),
           lng: f.lng === "" ? null : Number(f.lng),
         },
@@ -228,6 +251,69 @@ function GeoForm({ client, onDone }: { client: ClientFull; onDone: () => void })
       <Button type="submit" className="sm:col-span-2" disabled={saving}>
         {t("Saqlash")}
       </Button>
+    </form>
+  );
+}
+
+function PriceListForm({ client, onDone }: { client: ClientFull; onDone: () => void }) {
+  const t = useT();
+  const [list, setList] = useState<{ id: number; name: string } | null>(
+    client.price_list_id ? { id: client.price_list_id, name: client.price_list_name ?? "" } : null,
+  );
+  const [error, setError] = useState<string>();
+  const [saving, setSaving] = useState(false);
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setSaving(true);
+    setError(undefined);
+    try {
+      await api(`/clients/${client.id}`, {
+        method: "PUT",
+        json: {
+          name: client.name,
+          owner_name: client.owner_name ?? undefined,
+          phone: client.phone ?? undefined,
+          region: client.region,
+          address: client.address ?? undefined,
+          inn: client.inn ?? undefined,
+          segment: client.segment,
+          agent_id: client.agent_id,
+          credit_limit: client.credit_limit,
+          territory_id: client.territory_id,
+          channel_id: client.channel_id,
+          price_list_id: list?.id ?? null,
+          lat: client.lat,
+          lng: client.lng,
+        },
+      });
+      onDone();
+    } catch (err) {
+      setError((err as Error).message);
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-4">
+      <Field label={t("Narx turi")}>
+        <SearchSelect
+          path="/price-lists"
+          params={{ active: "true" }}
+          value={list}
+          onChange={setList}
+          display={(item) => item.name}
+          placeholder={t("Asosiy narx")}
+          aria-label={t("Narx turi")}
+        />
+      </Field>
+      <p className="text-xs text-ink-500">{t("Bo'sh qoldirilsa buyurtma asosiy narxdan ketadi.")}</p>
+      {error && <Alert>{error}</Alert>}
+      <div className="flex justify-end">
+        <Button type="submit" disabled={saving}>
+          {saving ? t("Saqlanmoqda…") : t("Saqlash")}
+        </Button>
+      </div>
     </form>
   );
 }

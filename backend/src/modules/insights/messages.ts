@@ -190,6 +190,14 @@ export const INSIGHTS = {
     en: "Courier: {courier} · no reason given.",
     ky: "Курьер: {courier} · себеп көрсөтүлгөн эмес.",
   },
+  "Kuryer biriktirish": { ru: "Назначить курьера", en: "Assign courier", ky: "Курьерди бекитүү" },
+  "Qoralama reys": { ru: "Черновик рейса", en: "Draft trip", ky: "Рейс черновиги" },
+  "{n} ta kechikkan yetkazishdan qoralama reys": {
+    ru: "Черновик рейса из {n} опаздывающих доставок",
+    en: "Draft trip from {n} late deliveries",
+    ky: "{n} кечиккен жеткирүүдөн рейс черновиги",
+  },
+  "{client}: buyurtma {order}": { ru: "{client}: заказ {order}", en: "{client}: order {order}", ky: "{client}: {order} буйрутмасы" },
 } satisfies Record<string, Entry>;
 
 export type InsightKey = keyof typeof INSIGHTS;

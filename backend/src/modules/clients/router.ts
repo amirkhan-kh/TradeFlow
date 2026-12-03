@@ -8,6 +8,7 @@ import { activeConfig } from "../integrations/service.js";
 import { companyByTin } from "../integrations/providers/didox.js";
 import { activeChannelName } from "../catalogs/repository.js";
 import { activeName } from "../territories/repository.js";
+import { assignable as assignablePriceList } from "../price-lists/repository.js";
 import { assertAssignee } from "../users/service.js";
 import * as repo from "./repository.js";
 
@@ -34,7 +35,16 @@ const schema = z.object({
   channel_id: z.coerce.number().int().positive().nullish(),
   lat: coord(-90, 90, "Kenglik"),
   lng: coord(-180, 180, "Uzunlik"),
+  price_list_id: z.coerce.number().int().positive().nullish(),
 });
+
+/** A new assignment must be an active list. Keeping the client's current list is allowed after it is deactivated. */
+async function priceListOf(id: number | null | undefined, previous?: number | null) {
+  if (id == null) return null;
+  if (previous != null && id === previous) return id;
+  if (!(await assignablePriceList(id))) throw new HttpError(422, "Narx turi topilmadi yoki faol emas");
+  return id;
+}
 
 async function withTerritory(input: z.infer<typeof schema>) {
   let region = input.region?.trim() || "";
@@ -86,7 +96,8 @@ clientsRouter.get("/:id", async (req, res) => {
 });
 
 clientsRouter.post("/", allow("manager", "agent"), async (req, res) => {
-  const input = await withTerritory(parse(schema, req.body));
+  const parsed = await withTerritory(parse(schema, req.body));
+  const input = { ...parsed, price_list_id: await priceListOf(parsed.price_list_id) };
   await assertAssignee(input.agent_id, ["agent"]);
   const client = await repo.insert(input);
   await emit(pool, "client.created", () => clientPayload(pool, client.id));
@@ -95,9 +106,10 @@ clientsRouter.post("/", allow("manager", "agent"), async (req, res) => {
 
 clientsRouter.put("/:id", allow("manager"), async (req, res) => {
   const id = idParam(req);
-  const input = await withTerritory(parse(schema, req.body));
+  const parsed = await withTerritory(parse(schema, req.body));
   const before = await repo.get(id);
   if (!before) throw notFound("Mijoz topilmadi");
+  const input = { ...parsed, price_list_id: await priceListOf(parsed.price_list_id, before.price_list_id) };
   if (input.agent_id && input.agent_id !== before.agent_id) await assertAssignee(input.agent_id, ["agent"]);
   const item = await repo.update(id, input);
   if (!item) throw notFound("Mijoz topilmadi");

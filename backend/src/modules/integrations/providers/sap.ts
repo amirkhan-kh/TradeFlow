@@ -65,7 +65,7 @@ export const sapB1: Provider = {
           DocDueDate: order.created_at.slice(0, 10),
           NumAtCard: order.number,
           Comments: order.note ?? undefined,
-          DiscountPercent: order.discount_pct,
+          DiscountPercent: Number(order.discount_pct) + Number(order.bonus_discount_pct ?? 0),
           DocumentLines: items.map((i) => ({ ItemCode: i.sku, Quantity: i.quantity, UnitPrice: i.price })),
         });
         await ctx.link.set("order", order.id, String(doc.DocEntry));

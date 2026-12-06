@@ -1,4 +1,5 @@
 import { pool } from "../../core/db.js";
+import { toXlsx } from "./xlsx.js";
 import { HttpError } from "../../core/http.js";
 
 const MAX_COLS = 24;
@@ -181,6 +182,16 @@ export async function pivot(query: PivotQuery) {
     columnTotals,
     truncated,
   };
+}
+
+export async function pivotXlsx(query: PivotQuery) {
+  const table = await pivot(query);
+  const head = ["Qator", ...table.columns.map((column) => column || "—"), "Jami"];
+  const lines: (string | number | null)[][] = [
+    head,
+    ...table.rows.map((line) => [line.key || "—", ...table.columns.map((column) => line.cells[column] ?? 0), line.total]),
+  ];
+  return toXlsx(lines);
 }
 
 function csvCell(value: string | number | null | undefined) {

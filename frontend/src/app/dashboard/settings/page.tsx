@@ -1,5 +1,5 @@
-import { CompanySettingsView } from "@/features/settings/CompanySettingsView";
+import { SettingsHub } from "@/features/settings/SettingsHub";
 
 export default function SettingsPage() {
-  return <CompanySettingsView />;
+  return <SettingsHub tab="company" />;
 }

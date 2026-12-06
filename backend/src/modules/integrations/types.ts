@@ -74,7 +74,7 @@ export interface Provider {
 }
 
 export interface OrderPayload {
-  order: { id: number; number: string; status: string; previous_status?: string; subtotal: number; discount_pct: number; total: number; note: string | null; created_at: string };
+  order: { id: number; number: string; status: string; previous_status?: string; subtotal: number; discount_pct: number; bonus_discount_pct?: number; total: number; note: string | null; created_at: string };
   client: { id: number; name: string; phone: string | null; region: string; address: string | null };
   warehouse: { id: number; code: string; name: string };
   items: { product_id: number; sku: string; name: string; quantity: number; price: number }[];

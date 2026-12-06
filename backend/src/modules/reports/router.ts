@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { z } from "zod";
-import { HttpError, parse } from "../../core/http.js";
+import { HttpError, pageOf, parse } from "../../core/http.js";
 import { langOf } from "../../core/i18n.js";
 import * as pivot from "./pivot.js";
+import * as rfm from "./rfm.js";
 import * as repo from "./repository.js";
 
 function isoDate(value: string) {
@@ -32,7 +33,7 @@ const pivotSchema = z.object({
   row: z.string().trim().min(1),
   col: z.string().trim().optional(),
   value: z.string().trim().min(1),
-  format: z.enum(["csv"]).optional(),
+  format: z.enum(["csv", "xlsx"]).optional(),
 });
 
 const formatSchema = z.object({ format: z.enum(["csv"]).optional() });
@@ -52,6 +53,13 @@ reportsRouter.get("/pivot", async (req, res) => {
     sendCsv(res, `pivot-${query.dataset}-${range.from}-${range.to}.csv`, await pivot.pivotCsv(input));
     return;
   }
+  if (query.format === "xlsx") {
+    const filename = `pivot-${query.dataset}-${range.from}-${range.to}.xlsx`;
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.send(await pivot.pivotXlsx(input));
+    return;
+  }
   res.json(await pivot.pivot(input));
 });
 
@@ -62,6 +70,16 @@ reportsRouter.get("/debts", async (req, res) => {
     return;
   }
   res.json(await repo.debts());
+});
+
+reportsRouter.get("/rfm", async (req, res) => {
+  const range = rangeOf(req);
+  const page = pageOf(req);
+  if (req.query.format === "csv") {
+    sendCsv(res, `rfm-${range.from}-${range.to}.csv`, await rfm.csv(range.from, range.to, page.q, langOf(req)));
+    return;
+  }
+  res.json(await rfm.list({ ...page, ...range }));
 });
 
 reportsRouter.get("/sales", async (req, res) => {

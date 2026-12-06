@@ -335,3 +335,27 @@
     animation: none;
   }
 }
+/* Phones: the first screen must settle. Infinite motion on the hero keeps Speed Index open for the whole trace. */
+@media (max-width: 767px) {
+  [class*="animate-drift"],
+  [class*="animate-breathe"],
+  [class*="animate-fall"],
+  [class*="animate-scan"],
+  [class*="animate-pop"],
+  .ring-beam::before,
+  [class*="animate-[shine"],
+  [class*="animate-[grid-flow"],
+  [class*="animate-[cue"],
+  [class*="animate-[spin"] {
+    animation: none;
+  }
+  .glass,
+  .glass-dark {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  main > section ~ section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 720px;
+  }
+}

@@ -1,12 +1,11 @@
 "use client";
 
-import { AnimatePresence, useMotionValueEvent, useScroll } from "motion/react";
 import { ArrowUpRight, Menu, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { sitePath } from "@/shared/i18n/config";
 import { ButtonLink } from "@/shared/ui/Button";
 import { Logo } from "@/shared/ui/Logo";
-import { EASE, m, Magnetic, ScrollProgress } from "@/shared/ui/motion";
+import { m, Magnetic, ScrollProgress } from "@/features/landing/plain";
 import type { SiteKey } from "./copy";
 import { useCopy, useSiteLang } from "./SiteCopy";
 import { SiteLangSwitch } from "./SiteLangSwitch";
@@ -20,24 +19,23 @@ const NAV: [string, SiteKey][] = [
 ];
 
 export function Header() {
-  const { scrollY } = useScroll();
   const [scrolled, setScrolled] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const lang = useSiteLang();
   const t = useCopy();
 
-  useMotionValueEvent(scrollY, "change", (v) => setScrolled(v > 12));
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   return (
     <>
       <ScrollProgress />
-      <m.header
-        initial={{ y: -24, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.5, ease: EASE }}
-        className="fixed inset-x-0 top-0 z-50 px-3 pt-3"
-      >
+      <m.header className="fixed inset-x-0 top-0 z-50 px-3 pt-3">
         <div
           className={`mx-auto flex h-16 max-w-7xl items-center justify-between rounded-2xl px-3 pl-4 transition-[background-color,box-shadow,border-color] duration-500 sm:pl-5 ${
             scrolled ? "glass" : "border border-white/50 bg-white/30 backdrop-blur-md"
@@ -88,33 +86,21 @@ export function Header() {
           </div>
         </div>
 
-        <AnimatePresence>
-          {open && (
-            <m.nav
-              aria-label={t("Mobil menyu")}
-              initial={{ opacity: 0, y: -8, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -8, scale: 0.98, transition: { duration: 0.18 } }}
-              transition={{ duration: 0.3, ease: EASE }}
-              className="glass mx-auto mt-2 flex max-w-7xl flex-col rounded-2xl p-2 lg:hidden"
-            >
-              {NAV.map(([href, label], i) => (
-                <m.a
+        {open && (
+            <nav aria-label={t("Mobil menyu")} className="glass mx-auto mt-2 flex max-w-7xl flex-col rounded-2xl p-2 lg:hidden">
+              {NAV.map(([href, label]) => (
+                <a
                   key={href}
                   href={href}
                   onClick={() => setOpen(false)}
-                  initial={{ opacity: 0, x: -8 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.04 * i, duration: 0.3, ease: EASE }}
                   className="rounded-xl px-3 py-3 text-sm font-medium text-ink-700 hover:bg-white/80"
                 >
                   {t(label)}
-                </m.a>
+                </a>
               ))}
               <SiteLangSwitch className="px-1 py-2 sm:hidden" />
-            </m.nav>
+            </nav>
           )}
-        </AnimatePresence>
       </m.header>
     </>
   );

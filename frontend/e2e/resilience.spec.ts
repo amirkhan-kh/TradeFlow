@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { dialog } from "./helpers";
+import { choose, dialog } from "./helpers";
 
 /** Network failure, slow backend and partial outages: the UI must degrade gracefully and recover. */
 test.describe("Resilience", () => {
@@ -44,7 +44,7 @@ test.describe("Resilience", () => {
 
   test("[NET][S3] connection drop (aborted requests) → error state, no crash; network back → recovers", async ({ page }) => {
     let offline = true;
-    await page.route("**/api/v1/dashboard", (r) => (offline ? r.abort("internetdisconnected") : r.continue()));
+    await page.route("**/api/v1/dashboard*", (r) => (offline ? r.abort("internetdisconnected") : r.continue()));
     await page.goto("/dashboard");
     await expect(page.getByRole("alert").filter({ hasText: "Tarmoq bilan aloqa yo'q" })).toBeVisible();
     offline = false;
@@ -52,13 +52,16 @@ test.describe("Resilience", () => {
     await expect(page.getByText("Kunlik tushum — 30 kun")).toBeVisible();
   });
 
-  test("[NET][S3] submit fails with 500 → modal stays open with alert, form keeps input", async ({ page }) => {
+  test("[NET][S3] submit fails with 500 → modal stays open with alert, form keeps input", async ({ page, make, api }) => {
+    const territory = await make.json<{ name: string }>(
+      await api.post("territories", { data: { name: `E2E hudud ${make.tag()}`, active: true } }),
+    );
     await page.route("**/api/v1/clients", (r) => (r.request().method() === "POST" ? r.fulfill({ status: 500, json: { error: "Server xatosi" } }) : r.continue()));
     await page.goto("/dashboard/clients");
     await page.getByRole("button", { name: "Mijoz qo'shish" }).click();
     const form = dialog(page);
     await form.getByLabel("Savdo nuqtasi nomi").fill("Uzilish testi");
-    await form.getByLabel("Hudud").fill("Toshkent");
+    await choose(page, form.getByLabel("Hudud"), territory.name);
     await form.getByRole("button", { name: "Saqlash" }).click();
     await expect(form.getByRole("alert")).toContainText("Server xatosi");
     await expect(form.getByLabel("Savdo nuqtasi nomi")).toHaveValue("Uzilish testi");

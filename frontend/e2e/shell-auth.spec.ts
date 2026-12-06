@@ -142,7 +142,7 @@ test.describe("G · shell", () => {
     await page.context().clearCookies();
     await page.goto("/login");
     const loaded = Promise.all([
-      page.waitForResponse((r) => /\/api\/v1\/dashboard$/.test(r.url())),
+      page.waitForResponse((r) => /\/api\/v1\/dashboard(\?|$)/.test(r.url())),
       page.waitForResponse((r) => /\/api\/v1\/insights(\?|$)/.test(r.url())),
     ]);
     await signIn(page, u.username, u.password);

@@ -40,7 +40,7 @@ export const SCREENS: [path: string, nav: string, heading: string][] = [
   ["/dashboard/products", "Tovarlar", "Tovarlar"],
   ["/dashboard/stock", "Qoldiq va harakat", "Qoldiq va harakat"],
   ["/dashboard/audits", "Audit", "Audit"],
-  ["/dashboard/deliveries", "Yetkazib berish", "Yetkazib berish"],
+  ["/dashboard/deliveries", "Logistika", "Yetkazib berish"],
   ["/dashboard/finance", "Moliya", "Moliya"],
   ["/dashboard/staff", "Xodimlar va rollar", "Xodimlar va rollar"],
   ["/dashboard/activity", "Faoliyat jurnali", "Faoliyat jurnali"],

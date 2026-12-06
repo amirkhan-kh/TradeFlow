@@ -46,6 +46,11 @@ export async function categories() {
   return legacy.rows.map((r) => r.category);
 }
 
+export async function get(id: number) {
+  const { rows } = await pool.query<{ unit: string }>(`SELECT * FROM products WHERE id=$1`, [id]);
+  return rows[0] ?? null;
+}
+
 export async function insert(p: ProductInput) {
   const { rows } = await pool.query(
     `INSERT INTO products (${COLS.join(",")}) VALUES (${COLS.map((_, i) => `$${i + 1}`).join(",")}) RETURNING *`,
@@ -69,6 +74,8 @@ export interface ExternalProduct {
 export async function upsertBySku(db: Db, items: ExternalProduct[]) {
   let created = 0;
   for (const p of items) {
+    const unit = p.unit?.trim();
+    if (unit) await db.query(`INSERT INTO units (name) VALUES ($1) ON CONFLICT (name) DO NOTHING`, [unit]);
     const { rows } = await db.query<{ inserted: boolean }>(
       `INSERT INTO products (sku, name, category, unit, price, cost, weight_kg, active)
        VALUES ($1, $2, COALESCE($3, 'Boshqa'), COALESCE($4, 'dona'), $5, COALESCE($6, 0), COALESCE($7, 0), COALESCE($8, TRUE))

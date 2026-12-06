@@ -4,7 +4,7 @@ import { Bell, CircleCheck, FileText, Gift, Send, ShoppingCart } from "lucide-re
 import Image from "next/image";
 import { buttonClass } from "@/shared/ui/Button";
 import { LogoMark } from "@/shared/ui/Logo";
-import { EASE, m, Marquee, Reveal, Stagger, StaggerItem } from "@/shared/ui/motion";
+import { EASE, m, Marquee, Reveal, Stagger, StaggerItem } from "@/features/landing/plain";
 import { Fx } from "./Fx";
 import { useCopy } from "./SiteCopy";
 import { ZoomIn } from "./ZoomIn";

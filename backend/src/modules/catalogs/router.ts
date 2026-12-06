@@ -34,6 +34,11 @@ catalogsRouter.get("/:type/:id", async (req, res) => {
 });
 
 const withKindSchema = baseSchema.extend({ kind: kindSchema });
+const unitSchema = baseSchema.extend({ factor: z.coerce.number().int().positive().default(1) });
+
+function assertDona(name: string, factor: number) {
+  if (name === "dona" && factor !== 1) throw new HttpError(422, "dona nisbati 1 bo'lishi kerak");
+}
 
 catalogsRouter.post("/:type", allow("manager"), async (req, res) => {
   const key = catalogKey(String(req.params.type));
@@ -42,6 +47,10 @@ catalogsRouter.post("/:type", allow("manager"), async (req, res) => {
     if (meta.hasKind) {
       const { name, active, kind } = withKindSchema.parse(req.body);
       res.status(201).json(await repo.insert(key, { name, active, kind }));
+    } else if (key === "units") {
+      const { name, active, factor } = unitSchema.parse(req.body);
+      assertDona(name, factor);
+      res.status(201).json(await repo.insert(key, { name, active, kind: null, factor }));
     } else {
       const { name, active } = baseSchema.parse(req.body);
       res.status(201).json(await repo.insert(key, { name, active, kind: null }));
@@ -62,7 +71,14 @@ catalogsRouter.patch("/:type/:id", allow("manager"), async (req, res) => {
   try {
     const item = meta.hasKind
       ? await repo.update(key, id, withKindSchema.parse({ name: before.name, active: before.active, kind: before.kind, ...req.body }))
-      : await repo.update(key, id, { ...baseSchema.parse({ name: before.name, active: before.active, ...req.body }), kind: null });
+      : key === "units"
+        ? await (async () => {
+            const parsed = unitSchema.parse({ name: before.name, active: before.active, factor: before.factor ?? 1, ...req.body });
+            assertDona(before.name, parsed.factor);
+            assertDona(parsed.name, parsed.factor);
+            return repo.update(key, id, { ...parsed, kind: null });
+          })()
+        : await repo.update(key, id, { ...baseSchema.parse({ name: before.name, active: before.active, ...req.body }), kind: null });
     if (!item) throw notFound("Katalog yozuvi topilmadi");
     res.json(item);
   } catch (err) {

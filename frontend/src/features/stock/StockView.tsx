@@ -71,9 +71,6 @@ export function StockView({ initialWarehouse, initialLow }: { initialWarehouse?:
             <ButtonLink href="/dashboard/reports" variant="secondary">
               {t("Hisobotlar")}
             </ButtonLink>
-            <ButtonLink href="/dashboard/warehouse-docs" variant="secondary">
-              {t("Hujjatlar")}
-            </ButtonLink>
             <Button variant="secondary" onClick={() => setMove("in")}>
               <ArrowDownLeft className="size-4 text-brand-600" /> {t("Kirim")}
             </Button>

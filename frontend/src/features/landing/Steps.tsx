@@ -1,9 +1,7 @@
 "use client";
 
-import { useScroll, useSpring } from "motion/react";
 import { GraduationCap, Headset, Rocket, ScanSearch } from "lucide-react";
-import { useRef } from "react";
-import { m, Stagger, StaggerItem } from "@/shared/ui/motion";
+import { m, Stagger, StaggerItem } from "@/features/landing/plain";
 import { Section } from "./Section";
 import { useCopy } from "./SiteCopy";
 
@@ -15,19 +13,13 @@ const STEPS = [
 ] as const;
 
 export function Steps() {
-  const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 80%", "end 50%"] });
-  const progress = useSpring(scrollYProgress, { stiffness: 100, damping: 24 });
   const t = useCopy();
 
   return (
     <Section id="jarayon" eyebrow={t("Biz bilan ishlash bosqichlari")} title={t("Hamkorlik qanday o'tadi?")} fx={{ variant: "beams" }} backdrop={{ src: "/landing/steps-surreal.webp", className: "opacity-90" }}>
-      <div ref={ref} className="relative">
+      <div className="relative">
         <div aria-hidden className="absolute top-14 right-[12.5%] left-[12.5%] hidden h-1 rounded-full bg-white/80 lg:block">
-          <m.div
-            className="h-full origin-left rounded-full bg-gradient-to-r from-[#32536b] via-[#4f86ab] to-brand-400 shadow-[0_0_16px_2px_rgb(79_134_171/0.5)]"
-            style={{ scaleX: progress }}
-          />
+          <div className="h-full w-full origin-left rounded-full bg-gradient-to-r from-[#32536b] via-[#4f86ab] to-brand-400 shadow-[0_0_16px_2px_rgb(79_134_171/0.5)]" />
         </div>
         <Stagger as="ol" className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map(([Icon, title, text], i) => (

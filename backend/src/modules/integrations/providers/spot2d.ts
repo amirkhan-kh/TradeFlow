@@ -22,7 +22,7 @@ const FILES = {
   "delivery.csv": {
     label: "Sotuvlar (jo'natilgan)",
     sql: `SELECT $1::text AS distributor_code, o.number AS doc_number, o.updated_at::date AS doc_date, o.client_id AS outlet_id, o.agent_id AS ta_id,
-            w.code AS warehouse_code, p.sku, i.quantity, i.price, ROUND(i.quantity * i.price * (1 - o.discount_pct / 100), 2) AS amount
+            w.code AS warehouse_code, p.sku, i.quantity, i.price, ROUND(i.quantity * i.price * (1 - (o.discount_pct + o.bonus_discount_pct) / 100), 2) AS amount
           FROM orders o JOIN order_items i ON i.order_id = o.id JOIN products p ON p.id = i.product_id JOIN warehouses w ON w.id = o.warehouse_id
           WHERE o.status IN ('shipped','delivered') AND o.updated_at >= current_date - $2::int ORDER BY o.updated_at`,
     dated: true,

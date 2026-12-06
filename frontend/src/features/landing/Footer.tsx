@@ -3,7 +3,7 @@ import { LANG_NAMES, LANGS, LOCALE_TAGS, sitePath, siteSwitchPath, type Lang } f
 import { Aurora } from "@/shared/ui/Aurora";
 import { ButtonLink } from "@/shared/ui/Button";
 import { Logo } from "@/shared/ui/Logo";
-import { Reveal } from "@/shared/ui/motion";
+import { Reveal } from "@/features/landing/plain";
 import { Accent } from "./Accent";
 import { siteT, type SiteKey } from "./copy";
 import { ZoomIn } from "./ZoomIn";

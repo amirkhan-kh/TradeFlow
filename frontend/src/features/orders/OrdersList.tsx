@@ -54,9 +54,11 @@ export function OrdersList() {
   const t = useT();
   const [territory, setTerritory] = useState<TerritoryOption | null>(null);
   const [type, setType] = useState("");
+  const [fromPhone, setFromPhone] = useState(false);
   const list = usePaged<Order, { counts: Record<string, number> }>("/orders", "", {
     territory_id: territory ? String(territory.id) : undefined,
     type: type || undefined,
+    from_phone: fromPhone ? "1" : undefined,
   });
   const [draft, setDraft] = useState<OrderType | null>(null);
   const [importOpen, setImportOpen] = useState(false);
@@ -96,6 +98,17 @@ export function OrdersList() {
               value={type}
               onChange={(next) => {
                 setType(next);
+                list.setPage(1);
+              }}
+            />
+            <Chips
+              options={[
+                { value: "", label: t("Barcha manbalar") },
+                { value: "1", label: t("Telefondan") },
+              ]}
+              value={fromPhone ? "1" : ""}
+              onChange={(next) => {
+                setFromPhone(next === "1");
                 list.setPage(1);
               }}
             />

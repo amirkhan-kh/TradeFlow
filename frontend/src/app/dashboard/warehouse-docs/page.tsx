@@ -1,5 +1,5 @@
-import { WarehouseDocsView } from "@/features/warehouse-docs/WarehouseDocsView";
+import { StockHub } from "@/features/stock/StockHub";
 
 export default function WarehouseDocsPage() {
-  return <WarehouseDocsView />;
+  return <StockHub />;
 }

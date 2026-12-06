@@ -1,5 +1,5 @@
-import { TerritoriesView } from "@/features/territories/TerritoriesView";
+import { SettingsHub } from "@/features/settings/SettingsHub";
 
 export default function TerritoriesPage() {
-  return <TerritoriesView />;
+  return <SettingsHub tab="territories" />;
 }

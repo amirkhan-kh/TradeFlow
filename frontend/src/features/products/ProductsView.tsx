@@ -127,6 +127,8 @@ export function ProductsView() {
 function ProductForm({ initial, onDone }: { initial: Partial<Product>; onDone: () => void }) {
   const t = useT();
   const catalog = useApi<{ items: { id: number; name: string }[] }>("/catalogs/product-categories?active=true&limit=200");
+  const units = useApi<{ items: { name: string }[] }>("/catalogs/units?active=true&limit=200");
+  const unitNames = [...new Set([initial.unit, "dona", ...(units.data?.items.map((row) => row.name) ?? [])].filter((name): name is string => Boolean(name)))];
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
 
@@ -174,7 +176,13 @@ function ProductForm({ initial, onDone }: { initial: Partial<Product>; onDone: (
         </Select>
       </Field>
       <Field label={t("O'lchov birligi")}>
-        <Input name="unit" required defaultValue={initial.unit} />
+        <Select name="unit" required defaultValue={initial.unit ?? "dona"}>
+          {unitNames.map((name) => (
+            <option key={name} value={name}>
+              {trData(name)}
+            </option>
+          ))}
+        </Select>
       </Field>
       <Field label={t("Og'irlik, kg")}>
         <Input name="weight_kg" type="number" step="0.001" min={0} defaultValue={initial.weight_kg ?? 0} />

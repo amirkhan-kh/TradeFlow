@@ -2,26 +2,19 @@
 
 import {
   Bot,
-  BadgePercent,
   BarChart3,
   Boxes,
   Building2,
   ClipboardCheck,
   Factory,
-  FileText,
   History,
   Inbox,
   LayoutDashboard,
   LogOut,
-  MapPinned,
-  Map as MapIcon,
   Menu,
-  Tags,
   MessageSquare,
   Package,
   Plug,
-  Route,
-  Ship,
   ShoppingCart,
   Store,
   Truck,
@@ -56,7 +49,6 @@ const NAV = [
     title: "Savdo",
     items: [
       ["/dashboard/orders", "Buyurtmalar", ShoppingCart],
-      ["/dashboard/visits", "Tashriflar", Route],
       ["/dashboard/clients", "Mijozlar", Store],
       ["/dashboard/agents", "Savdo jamoasi", Users],
       ["/dashboard/leads", "Lidlar", Inbox],
@@ -68,7 +60,6 @@ const NAV = [
       ["/dashboard/warehouses", "Omborlar", Warehouse],
       ["/dashboard/products", "Tovarlar", Package],
       ["/dashboard/stock", "Qoldiq va harakat", Boxes],
-      ["/dashboard/warehouse-docs", "Ombor hujjatlari", FileText],
       ["/dashboard/reports", "Hisobotlar", BarChart3],
       ["/dashboard/audits", "Audit", ClipboardCheck],
     ],
@@ -76,9 +67,7 @@ const NAV = [
   {
     title: "Logistika va moliya",
     items: [
-      ["/dashboard/deliveries", "Yetkazib berish", Truck],
-      ["/dashboard/trips", "Reyslar", Ship],
-      ["/dashboard/gps", "GPS", MapIcon],
+      ["/dashboard/deliveries", "Logistika", Truck],
       ["/dashboard/suppliers", "Yetkazuvchilar", Factory],
       ["/dashboard/finance", "Moliya", Wallet],
     ],
@@ -89,14 +78,23 @@ const NAV = [
     items: [
       ["/dashboard/staff", "Xodimlar va rollar", UserCog],
       ["/dashboard/settings", "Kompaniya", Building2],
-      ["/dashboard/settings/territories", "Hududlar", MapPinned],
-      ["/dashboard/settings/catalogs", "Kataloglar", Tags],
-      ["/dashboard/settings/prices", "Narx turlari", BadgePercent],
       ["/dashboard/activity", "Faoliyat jurnali", History],
       ["/dashboard/integrations", "Integratsiyalar", Plug],
     ],
   },
 ] as const;
+
+const ALSO: Record<string, readonly string[]> = {
+  "/dashboard/agents": ["/dashboard/visits"],
+  "/dashboard/stock": ["/dashboard/warehouse-docs"],
+  "/dashboard/deliveries": ["/dashboard/trips", "/dashboard/gps"],
+};
+
+function navActive(href: string, pathname: string) {
+  if (href === "/dashboard") return pathname === href;
+  if (pathname === href || pathname.startsWith(`${href}/`)) return true;
+  return (ALSO[href] ?? []).some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+}
 
 interface Me {
   user: { full_name: string; username: string; role: string };
@@ -119,8 +117,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     window.location.href = "/login";
   }
 
-  const isActive = (href: string) =>
-    href === "/dashboard" || href === "/dashboard/settings" ? pathname === href : pathname.startsWith(href);
+  const isActive = (href: string) => navActive(href, pathname);
   const user = data?.user;
 
   return (

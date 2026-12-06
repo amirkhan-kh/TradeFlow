@@ -1,21 +1,29 @@
 "use client";
 
-import { Ban, KeyRound, LogOut, Mail, Pencil, Phone, ShieldCheck, UserCheck, UserPlus, Users, UserX, Wifi } from "lucide-react";
+import { Ban, ClipboardList, KeyRound, LogOut, Mail, Package, Pencil, Phone, ShieldCheck, Target, UserCheck, UserPlus, Users, UserX, Wallet, Wifi } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useT } from "@/shared/i18n/I18nProvider";
 import { api, qs } from "@/shared/lib/api";
 import { fmtDate } from "@/shared/lib/format";
 import { initials, ROLE_KEYS, ROLES } from "@/shared/lib/roles";
 import { useApi } from "@/shared/lib/useApi";
-import { Button, ButtonLink } from "@/shared/ui/Button";
+import { Button } from "@/shared/ui/Button";
 import { Select } from "@/shared/ui/Field";
 import { Modal } from "@/shared/ui/Modal";
-import { Chips, KpiCard, PageHeader, SearchInput } from "@/shared/ui/Page";
+import { Chips, KpiCard, PageHeader, Pagination, SearchInput } from "@/shared/ui/Page";
 import { Empty, ErrorState, Loading } from "@/shared/ui/States";
+import { TeamSettings } from "../team/TeamSettings";
+import { TeamTasks } from "../team/TeamTasks";
+import { EmployeeBalance } from "../employee-balances/EmployeeBalance";
+import { AgentAllocation } from "../agent-allocations/AgentAllocation";
 import { ActivityFeed, type ActivityItem } from "../activity/ActivityFeed";
 import { RolesMatrix } from "./RolesMatrix";
 import { ResetPassword, StaffForm } from "./StaffForm";
 import type { RoleStat, Staff } from "./types";
+
+const PAGE = 15;
+type Tab = "staff" | "roles" | "kpi" | "tasks" | "balance" | "allocation";
 
 type Dialog = { kind: "create" } | { kind: "edit" | "reset" | "detail"; user: Staff } | null;
 
@@ -74,24 +82,47 @@ function Detail({ user }: { user: Staff }) {
   );
 }
 
-export function StaffView() {
+export function StaffView({ tab: initial = "staff" }: { tab?: Tab }) {
   const t = useT();
+  const router = useRouter();
+  const [tab, setTab] = useState<Tab>(initial);
   const me = useApi<{ user: { id: number } }>("/auth/me");
   const stats = useApi<{ items: RoleStat[] }>("/users/stats");
-  const [tab, setTab] = useState<"staff" | "roles">("staff");
   const [role, setRole] = useState("");
   const [status, setStatus] = useState("");
   const [q, setQ] = useState("");
   const [debounced, setDebounced] = useState("");
+  const [page, setPage] = useState(1);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [busy, setBusy] = useState<number | null>(null);
   const [error, setError] = useState<string>();
+  const [activeOverride, setActiveOverride] = useState<Record<number, boolean>>({});
 
+  useEffect(() => setTab(initial), [initial]);
   useEffect(() => {
-    const timer = setTimeout(() => setDebounced(q), 300);
+    const timer = setTimeout(() => {
+      setDebounced(q);
+      setPage(1);
+    }, 300);
     return () => clearTimeout(timer);
   }, [q]);
+  useEffect(() => setPage(1), [role, status]);
   const list = useApi<{ items: Staff[] }>(`/users${qs({ role, status, q: debounced })}`);
+  useEffect(() => {
+    const items = list.data?.items;
+    if (!items) return;
+    setActiveOverride((current) => {
+      let changed = false;
+      const next = { ...current };
+      for (const user of items) {
+        if (next[user.id] === user.active) {
+          delete next[user.id];
+          changed = true;
+        }
+      }
+      return changed ? next : current;
+    });
+  }, [list.data]);
 
   const s = stats.data?.items ?? [];
   const sum = (k: keyof Omit<RoleStat, "role">) => s.reduce((a, r) => a + r[k], 0);
@@ -103,14 +134,33 @@ export function StaffView() {
     stats.reload();
   }
 
+  function openTab(next: Tab) {
+    setTab(next);
+    router.replace(next === "staff" ? "/dashboard/staff" : `/dashboard/staff?tab=${next}`, { scroll: false });
+  }
+
+  function shown(user: Staff): Staff {
+    return activeOverride[user.id] === undefined ? user : { ...user, active: activeOverride[user.id] };
+  }
+
   async function act(u: Staff, path: string, json?: unknown, question?: string) {
     if (question && !confirm(question)) return;
+    const nextActive =
+      path === "status" && json && typeof json === "object" && "active" in json ? Boolean((json as { active: boolean }).active) : undefined;
+    if (nextActive !== undefined) setActiveOverride((current) => ({ ...current, [u.id]: nextActive }));
     setBusy(u.id);
     setError(undefined);
     try {
       await api(`/users/${u.id}/${path}`, { method: "POST", json });
       reload();
     } catch (err) {
+      if (nextActive !== undefined) {
+        setActiveOverride((current) => {
+          const next = { ...current };
+          delete next[u.id];
+          return next;
+        });
+      }
       setError((err as Error).message);
     } finally {
       setBusy(null);
@@ -131,42 +181,53 @@ export function StaffView() {
           ? t("{name} — parolni tiklash", { name: dialog.user.full_name })
           : dialog.user.full_name;
 
+  const people = list.data?.items ?? [];
+  const pageCount = Math.max(1, Math.ceil(people.length / PAGE));
+  const safePage = Math.min(page, pageCount);
+  const rows = people.slice((safePage - 1) * PAGE, safePage * PAGE).map(shown);
+
+  const roster = tab === "staff" || tab === "roles";
+
   return (
     <div className="animate-rise">
+      {roster && (
       <PageHeader
         title={t("Xodimlar va rollar")}
         description={t("Kabinet yarating, rol bering, parolni tiklang va kirishlarni nazorat qiling")}
         actions={
-          <div className="flex flex-wrap gap-2">
-            <ButtonLink href="/dashboard/staff/kpi" variant="secondary">
-              {t("KPI va jamoa")}
-            </ButtonLink>
-            <Button onClick={() => setDialog({ kind: "create" })}>
-              <UserPlus className="size-4" /> {t("Yangi xodim")}
-            </Button>
-          </div>
+          <Button onClick={() => setDialog({ kind: "create" })}>
+            <UserPlus className="size-4" /> {t("Yangi xodim")}
+          </Button>
         }
       />
+      )}
 
+      {roster && (
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <KpiCard label={t("Jami xodimlar")} value={stats.data ? sum("total") : "…"} icon={Users} />
         <KpiCard label={t("Faol")} value={stats.data ? sum("active") : "…"} icon={UserCheck} tone="navy" />
         <KpiCard label={t("Bloklangan")} value={stats.data ? sum("total") - sum("active") : "…"} icon={UserX} tone="red" />
         <KpiCard label={t("24 soatda kirgan")} value={stats.data ? sum("online") : "…"} icon={Wifi} tone="amber" />
       </div>
+      )}
 
-      <div className="mb-4 inline-flex rounded-2xl bg-ink-100/70 p-1" role="tablist" aria-label={t("Bo'limlar")}>
+      <div className="mb-4 inline-flex max-w-full flex-wrap rounded-2xl bg-ink-100/70 p-1" role="tablist" aria-label={t("Bo'limlar")}>
         {(
           [
             ["staff", t("Xodimlar"), Users],
             ["roles", t("Rollar va huquqlar"), ShieldCheck],
+            ["kpi", t("KPI va jamoa"), Target],
+            ["tasks", t("Vazifalar"), ClipboardList],
+            ["balance", t("Balans"), Wallet],
+            ["allocation", t("Taqsimot"), Package],
           ] as const
         ).map(([key, label, Icon]) => (
           <button
             key={key}
+            type="button"
             role="tab"
             aria-selected={tab === key}
-            onClick={() => setTab(key)}
+            onClick={() => openTab(key)}
             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${tab === key ? "bg-white text-brand-700 shadow-soft" : "text-ink-600 hover:text-ink-900"}`}
           >
             <Icon className="size-4" aria-hidden /> {label}
@@ -174,7 +235,15 @@ export function StaffView() {
         ))}
       </div>
 
-      {tab === "roles" ? (
+      {tab === "kpi" ? (
+        <TeamSettings />
+      ) : tab === "tasks" ? (
+        <TeamTasks />
+      ) : tab === "balance" ? (
+        <EmployeeBalance />
+      ) : tab === "allocation" ? (
+        <AgentAllocation />
+      ) : tab === "roles" ? (
         <RolesMatrix stats={s} />
       ) : (
         <div className="card">
@@ -202,7 +271,7 @@ export function StaffView() {
             <Empty title={t("Xodim topilmadi")} hint={t("Filtrni o'zgartiring yoki yangi xodim qo'shing")} />
           ) : (
             <ul className="divide-y divide-ink-100">
-              {list.data.items.map((u) => {
+              {rows.map((u) => {
                 const self = u.id === selfId;
                 return (
                   <li key={u.id} className={`flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-brand-50/30 lg:flex-row lg:items-center ${u.active ? "" : "bg-ink-50/60"}`}>
@@ -266,6 +335,7 @@ export function StaffView() {
               })}
             </ul>
           )}
+          {people.length > 0 && <Pagination page={safePage} limit={PAGE} total={people.length} onChange={setPage} />}
         </div>
       )}
 

@@ -163,10 +163,12 @@ export function Magnetic({ children, strength = 0.25 }: { children: ReactNode; s
 export function CountUp({ to, prefix = "", suffix = "", decimals = 0 }: { to: number; prefix?: string; suffix?: string; decimals?: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, margin: "-40px" });
-  const [value, setValue] = useState(0);
+  // Final number in the first HTML. A phone trace must not watch the digits tick.
+  const [value, setValue] = useState(to);
 
   useEffect(() => {
     if (!inView) return;
+    if (matchMedia("(max-width: 767px), (prefers-reduced-motion: reduce)").matches) return;
     const controls = animate(0, to, { duration: 1.6, ease: EASE, onUpdate: setValue });
     return () => controls.stop();
   }, [inView, to]);

@@ -24,6 +24,8 @@ interface OrderItem {
   quantity: number;
   price: number;
   line_kind: string;
+  entered_qty?: number | null;
+  unit_name?: string | null;
 }
 
 interface OrderFull {
@@ -34,6 +36,7 @@ interface OrderFull {
   return_reason_name: string | null;
   subtotal: number;
   discount_pct: number;
+  bonus_discount_pct?: number;
   total: number;
   note: string | null;
   created_at: string;
@@ -45,6 +48,9 @@ interface OrderFull {
   client_balance: number;
   agent_name: string | null;
   warehouse_name: string;
+  partner_id?: number | null;
+  partner_name?: string | null;
+  client_request_id?: string | null;
   delivery_status: string | null;
   vehicle: string | null;
   courier_name: string | null;
@@ -82,6 +88,8 @@ export function OrderDetail({ id }: { id: string }) {
 
   const step = FLOW.indexOf(o.status as (typeof FLOW)[number]);
   const shelfReturn = o.type === "shelf_return";
+  const bonusPct = Number(o.bonus_discount_pct ?? 0);
+  const afterUser = Math.round(Number(o.subtotal) * (1 - Number(o.discount_pct) / 100) * 100) / 100;
 
   return (
     <div className="animate-rise space-y-6">
@@ -93,6 +101,7 @@ export function OrderDetail({ id }: { id: string }) {
           <h1 className="text-2xl font-extrabold text-ink-900">{o.number}</h1>
           <StatusBadge status={o.type ?? "sale"} />
           <StatusBadge status={o.status} />
+          {o.client_request_id ? <span className="rounded-lg bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-800">{t("Telefondan kelgan")}</span> : null}
           <span className="text-sm text-ink-500">{fmtDate(o.created_at, true)}</span>
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
             {o.status === "new" && (
@@ -169,10 +178,16 @@ export function OrderDetail({ id }: { id: string }) {
               <span>{t("Oraliq summa")}</span>
               <span className="tabular-nums">{fmtMoney(o.subtotal)}</span>
             </div>
-            {o.discount_pct > 0 && (
+            {Number(o.discount_pct) > 0 && (
               <div className="flex justify-between text-brand-700">
                 <span>{t("Chegirma {n}%", { n: o.discount_pct })}</span>
-                <span className="tabular-nums">−{fmtMoney(o.subtotal - o.total)}</span>
+                <span className="tabular-nums">−{fmtMoney(Number(o.subtotal) - afterUser)}</span>
+              </div>
+            )}
+            {bonusPct > 0 && (
+              <div className="flex justify-between text-brand-700">
+                <span>{t("Bonus chegirma {n}%", { n: bonusPct })}</span>
+                <span className="tabular-nums">−{fmtMoney(afterUser - Number(o.total))}</span>
               </div>
             )}
             <div className="flex justify-between text-lg font-extrabold">
@@ -205,6 +220,7 @@ export function OrderDetail({ id }: { id: string }) {
               <Truck className="size-4 text-brand-600" /> {t("Logistika")}
             </h2>
             <Row k={t("Ombor")} v={o.warehouse_name} />
+            {o.partner_name ? <Row k={t("Hamkor")} v={o.partner_name} /> : null}
             <Row k={t("Agent")} v={o.agent_name ?? "—"} />
             <Row k={t("Kuryer")} v={o.courier_name ?? "—"} />
             <Row k={t("Mashina")} v={o.vehicle ?? "—"} />
@@ -247,17 +263,27 @@ export function OrderDetail({ id }: { id: string }) {
   );
 }
 
+function lineQty(item: OrderItem, t: ReturnType<typeof useT>) {
+  const entered = Number(item.entered_qty ?? item.quantity);
+  const base = Number(item.quantity);
+  if (item.entered_qty != null && item.unit_name && entered !== base) {
+    return t("{n} {unit} · {base} dona", { n: entered, unit: trData(item.unit_name), base });
+  }
+  return `${fmtNum(base)} ${trData(item.unit)}`;
+}
+
 function ItemTable({ rows }: { rows: OrderItem[] }) {
   const t = useT();
   return (
     <Table head={[t("Tovar"), "SKU", t("Miqdor"), t("Narx"), t("Summa")]}>
       {rows.map((item) => (
         <tr key={item.id}>
-          <td className="font-medium text-ink-900">{item.product_name}</td>
-          <td className="text-ink-500">{item.sku}</td>
-          <td className="tabular-nums">
-            {fmtNum(item.quantity)} {trData(item.unit)}
+          <td className="font-medium text-ink-900">
+            {item.product_name}
+            {item.line_kind === "bonus" && <span className="ml-2 text-xs font-semibold text-brand-700">{t("Bonus")}</span>}
           </td>
+          <td className="text-ink-500">{item.sku}</td>
+          <td className="tabular-nums">{lineQty(item, t)}</td>
           <td className="tabular-nums">{fmtMoney(item.price)}</td>
           <td className="font-semibold tabular-nums">{fmtMoney(item.quantity * item.price)}</td>
         </tr>

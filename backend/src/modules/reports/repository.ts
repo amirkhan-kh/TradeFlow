@@ -17,7 +17,8 @@ const SOLD = `o.status IN ('shipped','delivered')
 const LINE_SALES = `CASE
   WHEN o.type = 'shelf_return' THEN -i.quantity * i.price * (1 - o.discount_pct / 100.0)
   WHEN o.type = 'exchange' AND i.line_kind = 'return' THEN -i.quantity * i.price
-  ELSE i.quantity * i.price * (1 - o.discount_pct / 100.0)
+  WHEN o.type = 'exchange' THEN i.quantity * i.price * (1 - o.discount_pct / 100.0)
+  ELSE i.quantity * i.price * (1 - (o.discount_pct + o.bonus_discount_pct) / 100.0)
 END`;
 
 export interface DebtRow {

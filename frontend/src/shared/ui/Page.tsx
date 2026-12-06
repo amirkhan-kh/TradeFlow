@@ -1,5 +1,8 @@
+"use client";
+
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import Link from "next/link";
 import { useT } from "@/shared/i18n/I18nProvider";
 
 export function PageHeader({
@@ -153,6 +156,32 @@ export function Pagination({
           <ChevronRight className="size-4" />
         </button>
       </div>
+    </div>
+  );
+}
+
+export function SectionTabs({
+  label,
+  tabs,
+}: {
+  label: string;
+  tabs: { href: string; label: string; active: boolean }[];
+}) {
+  return (
+    <div className="mb-5 inline-flex max-w-full flex-wrap rounded-2xl bg-ink-100/70 p-1" role="tablist" aria-label={label}>
+      {tabs.map((tab) => (
+        <Link
+          key={tab.href}
+          href={tab.href}
+          role="tab"
+          aria-selected={tab.active}
+          className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
+            tab.active ? "bg-white text-brand-700 shadow-soft" : "text-ink-600 hover:text-ink-900"
+          }`}
+        >
+          {tab.label}
+        </Link>
+      ))}
     </div>
   );
 }

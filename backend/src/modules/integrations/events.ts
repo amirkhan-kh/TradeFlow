@@ -20,6 +20,7 @@ export async function orderPayload(db: Db, orderId: number, previousStatus?: str
   const { rows } = await db.query(
     `SELECT json_build_object(
         'id', o.id, 'number', o.number, 'status', o.status, 'subtotal', o.subtotal, 'discount_pct', o.discount_pct,
+        'bonus_discount_pct', o.bonus_discount_pct,
         'total', o.total, 'note', o.note, 'created_at', o.created_at) AS "order",
       json_build_object('id', c.id, 'name', c.name, 'phone', c.phone, 'region', c.region, 'address', c.address) AS client,
       json_build_object('id', w.id, 'code', w.code, 'name', w.name) AS warehouse,

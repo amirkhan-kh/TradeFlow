@@ -10,14 +10,14 @@ function clampLimit(n: number | undefined, fallback: number, max = 30) {
 }
 
 export const stockCover = (f: StockFilter = {}) =>
-  rows<{ product_id: number; name: string; warehouse_name: string; available: number; daily: number; min_stock: number }>(
+  rows<{ product_id: number; name: string; warehouse_id: number; warehouse_name: string; available: number; daily: number; min_stock: number }>(
     `
     WITH o AS (
       SELECT product_id, warehouse_id, SUM(quantity) AS out_30 FROM stock_movements
       WHERE type = 'out' AND created_at >= now() - interval '30 days'
       GROUP BY product_id, warehouse_id HAVING SUM(quantity) > 0
     )
-    SELECT p.id AS product_id, p.name, w.name AS warehouse_name, (s.quantity - s.reserved) AS available,
+    SELECT p.id AS product_id, p.name, w.id AS warehouse_id, w.name AS warehouse_name, (s.quantity - s.reserved) AS available,
       o.out_30 / 30.0 AS daily, p.min_stock
     FROM o JOIN stock s ON s.product_id = o.product_id AND s.warehouse_id = o.warehouse_id
     JOIN products p ON p.id = s.product_id JOIN warehouses w ON w.id = s.warehouse_id
@@ -72,9 +72,9 @@ export const slowStock = (f: StockFilter = {}) =>
 
 /** Available qty at or below products.min_stock (min_stock > 0). */
 export const belowMinStock = (f: StockFilter = {}) =>
-  rows<{ product_id: number; name: string; warehouse_name: string; available: number; min_stock: number }>(
+  rows<{ product_id: number; name: string; warehouse_id: number; warehouse_name: string; available: number; min_stock: number }>(
     `
-    SELECT p.id AS product_id, p.name, w.name AS warehouse_name,
+    SELECT p.id AS product_id, p.name, w.id AS warehouse_id, w.name AS warehouse_name,
       (s.quantity - s.reserved) AS available, p.min_stock
     FROM stock s
     JOIN products p ON p.id = s.product_id
@@ -85,6 +85,19 @@ export const belowMinStock = (f: StockFilter = {}) =>
     LIMIT $2`,
     [f.warehouse ?? null, clampLimit(f.limit, 15)],
   );
+
+/** Free stock of these products in active warehouses. Used to offer one transfer. */
+export const spareFor = (productIds: number[]) =>
+  productIds.length === 0
+    ? Promise.resolve([] as { product_id: number; warehouse_id: number; warehouse_name: string; available: number }[])
+    : rows<{ product_id: number; warehouse_id: number; warehouse_name: string; available: number }>(
+        `
+        SELECT s.product_id, s.warehouse_id, w.name AS warehouse_name, (s.quantity - s.reserved) AS available
+        FROM stock s
+        JOIN warehouses w ON w.id = s.warehouse_id AND w.active
+        WHERE s.product_id = ANY($1::int[]) AND (s.quantity - s.reserved) > 0`,
+        [productIds],
+      );
 
 export type FinanceFilter = { client?: string | null; region?: string | null; limit?: number };
 
@@ -163,7 +176,7 @@ export const staleWarehouses = () =>
       )
     GROUP BY w.id
     HAVING MAX(a.created_at) IS NULL OR MAX(a.created_at) < now() - interval '30 days'
-    ORDER BY MAX(a.created_at) NULLS FIRST
+    ORDER BY MAX(a.created_at) NULLS FIRST, w.id DESC
     LIMIT 8`);
 
 /** in_progress audits older than 3 days — resume, do not create another. */
@@ -208,9 +221,9 @@ export const leastBusyAuditor = async () => {
 export type SalesFilter = { agent?: string | null; region?: string | null; limit?: number };
 
 export const dormantClients = (f: SalesFilter = {}) =>
-  rows<{ id: number; name: string; region: string; last_order: string; agent_name: string | null }>(
+  rows<{ id: number; name: string; region: string; last_order: string; agent_id: number | null; agent_name: string | null }>(
     `
-    SELECT c.id, c.name, c.region, MAX(o.created_at) AS last_order, u.full_name AS agent_name
+    SELECT c.id, c.name, c.region, MAX(o.created_at) AS last_order, c.agent_id, u.full_name AS agent_name
     FROM clients c
     JOIN orders o ON o.client_id = c.id
     LEFT JOIN users u ON u.id = c.agent_id
@@ -302,7 +315,10 @@ export const lateDeliveryRows = (f: LogisticsFilter = {}) => {
 export const failedDeliveryRows = (f: LogisticsFilter = {}) =>
   rows<{
     id: number;
+    order_id: number;
     order_number: string;
+    order_status: string;
+    order_type: string;
     client_name: string;
     courier_name: string | null;
     note: string | null;
@@ -310,7 +326,8 @@ export const failedDeliveryRows = (f: LogisticsFilter = {}) =>
     updated_at: string | null;
   }>(
     `
-    SELECT d.id, o.number AS order_number, c.name AS client_name, u.full_name AS courier_name,
+    SELECT d.id, o.id AS order_id, o.number AS order_number, o.status AS order_status, o.type AS order_type,
+      c.name AS client_name, u.full_name AS courier_name,
       d.note, d.scheduled_at::text, d.delivered_at::text AS updated_at
     FROM deliveries d
     JOIN orders o ON o.id = d.order_id

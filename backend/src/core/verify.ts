@@ -61,18 +61,20 @@ const RULES: [rule: string, sql: string][] = [
      GROUP BY o.id
      HAVING CASE o.type
        WHEN 'exchange' THEN
-         o.subtotal <> COALESCE(SUM(i.quantity * i.price) FILTER (WHERE i.line_kind = 'replace'), 0)
+         o.bonus_discount_pct <> 0
+         OR o.subtotal <> COALESCE(SUM(i.quantity * i.price) FILTER (WHERE i.line_kind = 'replace'), 0)
                       - COALESCE(SUM(i.quantity * i.price) FILTER (WHERE i.line_kind = 'return'), 0)
          OR abs(o.total - (
               round(COALESCE(SUM(i.quantity * i.price) FILTER (WHERE i.line_kind = 'replace'), 0) * (1 - o.discount_pct / 100.0))
               - COALESCE(SUM(i.quantity * i.price) FILTER (WHERE i.line_kind = 'return'), 0)
             )) > 1
        WHEN 'shelf_return' THEN
-         o.subtotal <> -SUM(i.quantity * i.price)
+         o.bonus_discount_pct <> 0
+         OR o.subtotal <> -SUM(i.quantity * i.price)
          OR abs(o.total - round(o.subtotal * (1 - o.discount_pct / 100.0))) > 1
        ELSE
          o.subtotal <> SUM(i.quantity * i.price)
-         OR abs(o.total - round(o.subtotal * (1 - o.discount_pct / 100.0))) > 1
+         OR abs(o.total - round(o.subtotal * (1 - (o.discount_pct + o.bonus_discount_pct) / 100.0))) > 1
      END`,
   ],
   ["every order has at least one line", `SELECT o.id FROM orders o WHERE NOT EXISTS (SELECT 1 FROM order_items WHERE order_id = o.id)`],

@@ -1,5 +1,5 @@
-import { TeamSettings } from "@/features/team/TeamSettings";
+import { redirect } from "next/navigation";
 
 export default function TeamKpiPage() {
-  return <TeamSettings />;
+  redirect("/dashboard/staff?tab=kpi");
 }

@@ -28,14 +28,14 @@ export class Factory {
     return this.api.post("warehouses", { data: { code: `E${t}`.slice(0, 20), name: `E2E ombor ${t}`, city: "Toshkent", capacity: 100, ...data } }).then((r) => this.json(r));
   }
 
-  product(data: Partial<{ sku: string; name: string; price: number; min_stock: number; active: boolean; category: string }> = {}) {
+  product(data: Partial<{ sku: string; name: string; price: number; min_stock: number; active: boolean; category: string; unit: string }> = {}) {
     const t = this.tag();
     return this.api
       .post("products", { data: { sku: `E2E-${t}`.slice(0, 40), name: `E2E tovar ${t}`, category: "E2E sinov", unit: "dona", price: 10000, cost: 7000, min_stock: 0, ...data } })
       .then((r) => this.json(r));
   }
 
-  client(data: Partial<{ name: string; credit_limit: number; region: string; phone: string }> = {}) {
+  client(data: Partial<{ name: string; credit_limit: number; region: string; phone: string; agent_id: number; lat: number; lng: number }> = {}) {
     const t = this.tag();
     return this.api.post("clients", { data: { name: `E2E mijoz ${t}`, region: "Toshkent", segment: "B", credit_limit: 0, ...data } }).then((r) => this.json(r));
   }

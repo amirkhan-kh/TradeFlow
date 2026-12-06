@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Reveal } from "@/shared/ui/motion";
+import { Reveal } from "@/features/landing/plain";
 import { Fx } from "./Fx";
 import { ZoomIn } from "./ZoomIn";
 

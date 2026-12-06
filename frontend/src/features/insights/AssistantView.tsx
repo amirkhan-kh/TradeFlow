@@ -9,9 +9,9 @@ import { Button } from "@/shared/ui/Button";
 import { LogoMark } from "@/shared/ui/Logo";
 import { Alert } from "@/shared/ui/States";
 import { AGENTS, type AgentKey } from "./agents";
-import { actionBody, type LogisticsProposal } from "./types";
+import { actionBody, type ChatProposal } from "./types";
 
-type Msg = { role: "user" | "assistant"; content: string; actions?: LogisticsProposal[] };
+type Msg = { role: "user" | "assistant"; content: string; actions?: ChatProposal[] };
 
 export function AssistantView() {
   const t = useT();
@@ -46,7 +46,7 @@ export function AssistantView() {
     setError(null);
     scrollDown();
     try {
-      const res = await api<{ reply: string; agent: AgentKey; actions?: LogisticsProposal[] }>("/agents/chat", {
+      const res = await api<{ reply: string; agent: AgentKey; actions?: ChatProposal[] }>("/agents/chat", {
         method: "POST",
         json: { agent: "auto", messages: next },
       });
@@ -62,7 +62,7 @@ export function AssistantView() {
     }
   }
 
-  async function confirm(key: string, action: LogisticsProposal) {
+  async function confirm(key: string, action: ChatProposal) {
     if (confirmKey || confirmed[key]) return;
     setConfirmKey(key);
     setError(null);

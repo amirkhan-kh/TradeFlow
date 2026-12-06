@@ -10,7 +10,7 @@ import { Button } from "@/shared/ui/Button";
 import { Field, Input, Select } from "@/shared/ui/Field";
 import { PageHeader, Table } from "@/shared/ui/Page";
 import { Alert, Empty, ErrorState, Loading } from "@/shared/ui/States";
-import { downloadCsv } from "./download";
+import { downloadFile } from "./download";
 import { ReportLinks } from "./ReportLinks";
 
 const LABEL: Record<string, MsgKey> = {
@@ -71,8 +71,8 @@ export function PivotBuilder() {
   const [value, setValue] = useState("count");
   const [from, setFrom] = useState(monthStart);
   const [to, setTo] = useState(today);
-  const [csvError, setCsvError] = useState("");
-  const [csvBusy, setCsvBusy] = useState(false);
+  const [exportError, setExportError] = useState("");
+  const [exportBusy, setExportBusy] = useState(false);
 
   const ds = catalog.data?.items.find((item) => item.id === dataset);
   useEffect(() => {
@@ -99,16 +99,17 @@ export function PivotBuilder() {
     return money ? fmtMoney(n) : fmtNum(n);
   }
 
-  async function exportCsv() {
+  async function exportFile(format: "csv" | "xlsx") {
     if (!path) return;
-    setCsvError("");
-    setCsvBusy(true);
+    setExportError("");
+    setExportBusy(true);
     try {
-      await downloadCsv(`${path}&format=csv`, `pivot-${dataset}-${from}-${to}.csv`);
+      await downloadFile(`${path}&format=${format}`, `pivot-${dataset}-${from}-${to}.${format}`);
     } catch (err) {
-      setCsvError(err instanceof Error && err.message ? err.message : t("CSV yuklanmadi"));
+      const fallback = format === "xlsx" ? t("Excel yuklanmadi") : t("CSV yuklanmadi");
+      setExportError(err instanceof Error && err.message ? err.message : fallback);
     } finally {
-      setCsvBusy(false);
+      setExportBusy(false);
     }
   }
 
@@ -117,16 +118,21 @@ export function PivotBuilder() {
       <ReportLinks current="/dashboard/reports/builder" />
       <PageHeader
         title={t("Hisobot konstruktori")}
-        description={t("Qator, ustun va qiymatni tanlang. Excel uchun ruxsat kerak — hozir CSV.")}
+        description={t("Qator, ustun va qiymatni tanlang. CSV yoki Excel.")}
         actions={
-          <Button onClick={() => void exportCsv()} disabled={!ready || csvBusy}>
-            <Download className="size-4" /> {t("CSV yuklash")}
-          </Button>
+          <>
+            <Button onClick={() => void exportFile("csv")} disabled={!ready || exportBusy}>
+              <Download className="size-4" /> {t("CSV yuklash")}
+            </Button>
+            <Button onClick={() => void exportFile("xlsx")} disabled={!ready || exportBusy}>
+              <Download className="size-4" /> {t("Excel yuklash")}
+            </Button>
+          </>
         }
       />
-      {csvError && (
+      {exportError && (
         <div className="mb-4">
-          <Alert>{csvError}</Alert>
+          <Alert>{exportError}</Alert>
         </div>
       )}
       <div className="card mb-4 p-4">

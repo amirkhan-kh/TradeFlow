@@ -6,7 +6,8 @@ export type CatalogKey =
   | "client-channels"
   | "refusal-reasons"
   | "return-reasons"
-  | "photo-report-categories";
+  | "photo-report-categories"
+  | "units";
 
 export const CATALOGS: Record<
   CatalogKey,
@@ -17,6 +18,7 @@ export const CATALOGS: Record<
   "refusal-reasons": { table: "refusal_reasons", hasKind: true, label: "Rad sababi" },
   "return-reasons": { table: "return_reasons", hasKind: false, label: "Qaytarish sababi" },
   "photo-report-categories": { table: "photo_report_categories", hasKind: false, label: "Foto hisobot turi" },
+  units: { table: "units", hasKind: false, label: "O'lchov birligi" },
 };
 
 export function isCatalogKey(v: string): v is CatalogKey {
@@ -27,6 +29,7 @@ export interface CatalogInput {
   name: string;
   active: boolean;
   kind?: "order" | "delivery" | "visit" | null;
+  factor?: number;
 }
 
 export async function list(key: CatalogKey, { page, limit, q, active, kind }: PageQuery & { active?: boolean; kind?: string }) {
@@ -57,6 +60,14 @@ export async function insert(key: CatalogKey, input: CatalogInput) {
     );
     return rows[0];
   }
+  if (key === "units") {
+    const { rows } = await pool.query(`INSERT INTO units (name, active, factor) VALUES ($1,$2,$3) RETURNING *`, [
+      input.name,
+      input.active,
+      input.factor ?? 1,
+    ]);
+    return rows[0];
+  }
   const { rows } = await pool.query(`INSERT INTO ${meta.table} (name, active) VALUES ($1,$2) RETURNING *`, [input.name, input.active]);
   return rows[0];
 }
@@ -70,12 +81,26 @@ export async function update(key: CatalogKey, id: number, input: CatalogInput) {
     );
     return rows[0];
   }
+  if (key === "units") {
+    const { rows } = await pool.query(`UPDATE units SET name=$2, active=$3, factor=$4 WHERE id=$1 RETURNING *`, [
+      id,
+      input.name,
+      input.active,
+      input.factor ?? 1,
+    ]);
+    return rows[0];
+  }
   const { rows } = await pool.query(`UPDATE ${meta.table} SET name=$2, active=$3 WHERE id=$1 RETURNING *`, [id, input.name, input.active]);
   return rows[0];
 }
 
 export async function activeProductCategoryName(id: number): Promise<string | null> {
   const { rows } = await pool.query<{ name: string }>(`SELECT name FROM product_categories WHERE id=$1 AND active`, [id]);
+  return rows[0]?.name ?? null;
+}
+
+export async function activeUnitName(name: string): Promise<string | null> {
+  const { rows } = await pool.query<{ name: string }>(`SELECT name FROM units WHERE name=$1 AND active`, [name]);
   return rows[0]?.name ?? null;
 }
 

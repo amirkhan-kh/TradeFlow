@@ -16,7 +16,6 @@ import { Solutions } from "@/features/landing/Solutions";
 import { Steps } from "@/features/landing/Steps";
 import { Telegram } from "@/features/landing/Telegram";
 import { DEFAULT_LANG, langOfSlug, LANGS, OG_LOCALES, sitePath } from "@/shared/i18n/config";
-import { MotionProvider } from "@/shared/ui/motion";
 
 /** Below-fold motion islands — keep them out of the critical JS for LCP/TBT. */
 const SmartAgents = dynamic(() => import("@/features/landing/SmartAgents").then((m) => m.SmartAgents));
@@ -52,7 +51,6 @@ export default async function HomePage(props: Props) {
   const lang = await langFrom(props);
   return (
     <SiteCopyProvider lang={lang} copy={siteCopy(lang)}>
-      <MotionProvider>
         <Backdrop />
         <SmoothScroll />
         <Header />
@@ -69,7 +67,6 @@ export default async function HomePage(props: Props) {
           <Contact lang={lang} />
         </main>
         <Footer lang={lang} />
-      </MotionProvider>
     </SiteCopyProvider>
   );
 }

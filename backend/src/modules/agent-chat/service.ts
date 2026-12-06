@@ -1,6 +1,6 @@
 import { LANGS, type Lang } from "../../core/i18n.js";
 import { HttpError } from "../../core/http.js";
-import { logisticsProposals } from "../insights/service.js";
+import { logisticsProposals, salesProposals } from "../insights/service.js";
 import { complete } from "./llm.js";
 import { assertChatRate } from "./rate-limit.js";
 import { detectAgent } from "./route.js";
@@ -179,7 +179,11 @@ export async function chat(input: {
       tool_rounds: rounds,
     });
     const lang = (LANGS as readonly string[]).includes(input.lang) ? (input.lang as Lang) : "uz";
-    const actions = resolvedAgent === "logistics" ? await logisticsProposals(lang) : [];
+    const actions = resolvedAgent === "logistics"
+      ? await logisticsProposals(lang)
+      : resolvedAgent === "sales"
+        ? await salesProposals(lang)
+        : [];
     return {
       reply,
       agent: resolvedAgent,

@@ -5,7 +5,12 @@ import { qs, type Page } from "./api";
 import { useApi } from "./useApi";
 
 /** List state: search (debounced), status filter, pagination. */
-export function usePaged<T, Extra = object>(base: string, initialStatus = "", extra: Record<string, string | undefined> = {}) {
+export function usePaged<T, Extra = object>(
+  base: string,
+  initialStatus = "",
+  extra: Record<string, string | undefined> = {},
+  limit = 15,
+) {
   const [q, setQ] = useState("");
   const [debounced, setDebounced] = useState("");
   const [status, setStatus] = useState(initialStatus);
@@ -19,7 +24,7 @@ export function usePaged<T, Extra = object>(base: string, initialStatus = "", ex
     return () => clearTimeout(t);
   }, [q]);
 
-  const path = `${base}${qs({ q: debounced, status, page, limit: 15, ...extra })}`;
+  const path = `${base}${qs({ q: debounced, status, page, ...extra, limit })}`;
   const result = useApi<Page<T> & Extra>(path);
 
   return {

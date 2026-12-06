@@ -1,6 +1,6 @@
 import { activeLang } from "@/shared/i18n/active";
 
-export async function downloadCsv(path: string, filename: string) {
+export async function downloadFile(path: string, filename: string) {
   const headers = new Headers();
   headers.set("x-lang", activeLang());
   const res = await fetch(`/api/v1${path}`, { credentials: "include", headers });
@@ -20,3 +20,5 @@ export async function downloadCsv(path: string, filename: string) {
   link.click();
   URL.revokeObjectURL(url);
 }
+
+export const downloadCsv = downloadFile;

@@ -59,13 +59,16 @@ test.describe("STK · stock movements", () => {
 });
 
 test.describe("CLI / FIN · clients and payments", () => {
-  test("[CLI-01][S1] create client with apostrophe name; detail page shows it", async ({ page, make }) => {
+  test("[CLI-01][S1] create client with apostrophe name; detail page shows it", async ({ page, make, api }) => {
     const name = `Do'kon O'g'il ${make.tag()}`;
+    const territory = await make.json<{ name: string }>(
+      await api.post("territories", { data: { name: `Farg'ona ${make.tag()}`, active: true } }),
+    );
     await page.goto("/dashboard/clients");
     await page.getByRole("button", { name: "Mijoz qo'shish" }).click();
     const form = dialog(page);
     await form.getByLabel("Savdo nuqtasi nomi").fill(name);
-    await form.getByLabel("Hudud").fill("Farg'ona");
+    await choose(page, form.getByLabel("Hudud"), territory.name);
     await form.getByLabel("Telefon").fill("+998 90 111 22 33");
     await form.getByLabel("Kredit limiti, so'm").fill("0");
     await form.getByRole("button", { name: "Saqlash" }).click();
@@ -154,12 +157,14 @@ test.describe("WH / PRD · catalog", () => {
 
   test("[PRD-01][S1] create product, search by SKU, edit price; inactive product hidden from order form", async ({ page, make, api }) => {
     const sku = `P-${make.tag()}`;
+    const categoryName = `E2E ${make.tag()}`;
+    await make.json(await api.post("catalogs/product-categories", { data: { name: categoryName, active: true } }));
     await page.goto("/dashboard/products");
     await page.getByRole("button", { name: "Tovar qo'shish" }).click();
     const form = dialog(page);
     await form.getByLabel("Nomi").fill(`Sinov tovari ${sku}`);
     await form.getByLabel("SKU").fill(sku);
-    await form.getByLabel("Kategoriya").fill("E2E sinov");
+    await form.getByLabel("Kategoriya").selectOption({ label: categoryName });
     await form.getByLabel("Sotuv narxi").fill("12345");
     await form.getByLabel("Og'irlik, kg").fill("0.125");
     await form.getByRole("button", { name: "Saqlash" }).click();

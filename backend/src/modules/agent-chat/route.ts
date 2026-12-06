@@ -12,7 +12,7 @@ export function detectAgent(question: string): AgentKey | null {
 
   const hard: [AgentKey, RegExp][] = [
     ["audit", /audit|inventar|kamomad|sanoq|variance|stuck|омбор.*аудит|инвентар|аудит/i],
-    ["logistics", /yetkaz|kuryer|dostav|delivery|logistik|on[_\s-]?route|failed\s*deliver/i],
+    ["logistics", /yetkaz|kuryer|dostav|delivery|logistik|on[_\s-]?route|failed\s*deliver|reys|marshrut|optimiz|маршрут/i],
     ["finance", /kredit|qarz|undir|debitor|balans|collection|overlimit|to['ʻ']?lov|moliya|долг|кредитн|оплат|финанс/i],
     [
       "stock",

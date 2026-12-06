@@ -11,7 +11,7 @@ import { StatusBadge } from "@/shared/ui/Badge";
 import { Button } from "@/shared/ui/Button";
 import { Field, Input } from "@/shared/ui/Field";
 import { Modal } from "@/shared/ui/Modal";
-import { PageHeader, SearchInput } from "@/shared/ui/Page";
+import { PageHeader, Pagination, SearchInput } from "@/shared/ui/Page";
 import { Alert, Empty, ErrorState, Skeleton } from "@/shared/ui/States";
 
 interface Warehouse {
@@ -34,7 +34,7 @@ interface Warehouse {
 
 export function WarehousesView() {
   const t = useT();
-  const list = usePaged<Warehouse>("/warehouses");
+  const list = usePaged<Warehouse>("/warehouses", "", {}, 9);
   const [editing, setEditing] = useState<Partial<Warehouse> | null>(null);
 
   return (
@@ -124,6 +124,11 @@ export function WarehousesView() {
               </article>
             );
           })}
+        </div>
+      )}
+      {list.data && list.data.total > 0 && (
+        <div className="card mt-4">
+          <Pagination page={list.page} limit={list.data.limit} total={list.data.total} onChange={list.setPage} />
         </div>
       )}
 

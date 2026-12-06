@@ -1,12 +1,12 @@
 "use client";
 
-import { MapPin, Phone, Store, TrendingDown, TrendingUp } from "lucide-react";
-import { useState } from "react";
+import { MapPin, Phone, Store, TrendingDown, TrendingUp, Users, Wallet } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useT } from "@/shared/i18n/I18nProvider";
 import { qs } from "@/shared/lib/api";
 import { currency, fmtCompact, fmtMoney, pctChange } from "@/shared/lib/format";
 import { useApi } from "@/shared/lib/useApi";
-import { PageHeader, Table } from "@/shared/ui/Page";
+import { KpiCard, PageHeader, Pagination, Table } from "@/shared/ui/Page";
 import { TerritorySelect, type TerritoryOption } from "@/shared/ui/SearchSelect";
 import { Empty, ErrorState, Skeleton } from "@/shared/ui/States";
 
@@ -37,13 +37,23 @@ interface Courier {
 export function AgentsView() {
   const t = useT();
   const [territory, setTerritory] = useState<TerritoryOption | null>(null);
+  const [page, setPage] = useState(1);
   const { data, error, loading, reload } = useApi<{ agents: Agent[]; couriers: Courier[] }>(
     `/agents${qs({ territory_id: territory?.id })}`,
   );
+  useEffect(() => setPage(1), [territory?.id]);
   if (error) return <ErrorState message={error} onRetry={reload} />;
 
   const now = new Date();
   const expected = (now.getDate() / new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()) * 100;
+  const agents = data?.agents ?? [];
+  const pageCount = Math.max(1, Math.ceil(agents.length / 9));
+  const safePage = Math.min(page, pageCount);
+  const visible = agents.slice((safePage - 1) * 9, safePage * 9);
+  const revenue = agents.reduce((s, a) => s + a.revenue_month, 0);
+  const plan = agents.reduce((s, a) => s + a.monthly_plan, 0);
+  const debt = agents.reduce((s, a) => s + a.clients_debt, 0);
+  const behind = agents.filter((a) => (a.plan_pct ?? 0) < expected * 0.85).length;
 
   return (
     <div className="animate-rise space-y-6">
@@ -63,22 +73,32 @@ export function AgentsView() {
         }
       />
 
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <KpiCard label={t("Savdo jamoasi")} value={data ? agents.length : "…"} icon={Users} />
+        <KpiCard label={t("Shu oy sotuv")} value={data ? fmtCompact(revenue) : "…"} icon={TrendingUp} />
+        <KpiCard label={t("Oylik reja")} value={data ? fmtCompact(plan) : "…"} hint={data ? t("Mijoz qarzi") + " " + fmtCompact(debt) : undefined} icon={Wallet} tone="navy" />
+        <KpiCard label={t("Rejadan ortda")} value={data ? behind : "…"} icon={TrendingDown} tone={behind > 0 ? "amber" : "brand"} />
+      </div>
+
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {loading && !data ? (
-          Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-60" />)
-        ) : !data?.agents.length ? (
-          <Empty title={t("Hali agent yo'q")} hint={t("Menejer faqat o'ziga biriktirilgan agentlarni ko'radi.")} />
+          Array.from({ length: 9 }, (_, i) => <Skeleton key={i} className="h-60" />)
+        ) : !agents.length ? (
+          <div className="md:col-span-2 xl:col-span-3">
+            <Empty title={t("Hali agent yo'q")} hint={t("Menejer faqat o'ziga biriktirilgan agentlarni ko'radi.")} />
+          </div>
         ) : (
-          data.agents.map((a, i) => {
+          visible.map((a, i) => {
+              const rank = (safePage - 1) * 9 + i;
               const pct = a.plan_pct ?? 0;
               const trend = pctChange(a.revenue_month, a.revenue_prev_month);
-              const behind = pct < expected * 0.85;
+              const behindPlan = pct < expected * 0.85;
               return (
                 <article key={a.id} className="card p-5">
                   <div className="flex items-center gap-3">
                     <span className="relative grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-brand-400 to-brand-700 text-lg font-extrabold text-white">
                       {a.full_name.slice(0, 1)}
-                      {i < 3 && <span className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-amber-400 text-[10px] font-extrabold text-amber-950">{i + 1}</span>}
+                      {rank < 3 && <span className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-amber-400 text-[10px] font-extrabold text-amber-950">{rank + 1}</span>}
                     </span>
                     <div className="min-w-0">
                       <h2 className="truncate font-bold text-ink-900">{a.full_name}</h2>
@@ -109,10 +129,10 @@ export function AgentsView() {
                   <div className="mt-3">
                     <div className="flex justify-between text-xs">
                       <span className="text-ink-500">{t("Reja: {sum}", { sum: fmtCompact(a.monthly_plan) })}</span>
-                      <span className={`font-bold ${behind ? "text-amber-700" : "text-brand-700"}`}>{pct.toFixed(0)}%</span>
+                      <span className={`font-bold ${behindPlan ? "text-amber-700" : "text-brand-700"}`}>{pct.toFixed(0)}%</span>
                     </div>
                     <div className="relative mt-1.5 h-2.5 overflow-hidden rounded-full bg-ink-100">
-                      <div className={`h-full rounded-full ${behind ? "bg-amber-400" : "bg-gradient-to-r from-brand-500 to-brand-400"}`} style={{ width: `${Math.min(100, pct)}%` }} />
+                      <div className={`h-full rounded-full ${behindPlan ? "bg-amber-400" : "bg-gradient-to-r from-brand-500 to-brand-400"}`} style={{ width: `${Math.min(100, pct)}%` }} />
                       <span className="absolute inset-y-0 w-0.5 bg-ink-700/50" style={{ left: `${expected}%` }} title={t("Kutilgan sur'at")} />
                     </div>
                   </div>
@@ -140,6 +160,11 @@ export function AgentsView() {
             })
         )}
       </div>
+      {agents.length > 0 && (
+        <div className="card">
+          <Pagination page={safePage} limit={9} total={agents.length} onChange={setPage} />
+        </div>
+      )}
 
       <section className="card">
         <h2 className="border-b border-ink-100 px-5 py-4 font-bold">{t("Kuryerlar")}</h2>

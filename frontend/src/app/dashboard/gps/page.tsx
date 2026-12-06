@@ -1,5 +1,5 @@
-import { GpsView } from "@/features/gps/GpsView";
+import { LogisticsHub } from "@/features/deliveries/LogisticsHub";
 
 export default function GpsPage() {
-  return <GpsView />;
+  return <LogisticsHub />;
 }

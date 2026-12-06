@@ -5,7 +5,7 @@ import { useState } from "react";
 import { api } from "@/shared/lib/api";
 import { Button } from "@/shared/ui/Button";
 import { Field, Input, Textarea } from "@/shared/ui/Field";
-import { EASE, m } from "@/shared/ui/motion";
+import { EASE, m } from "@/features/landing/plain";
 import { Alert } from "@/shared/ui/States";
 import { useCopy } from "./SiteCopy";
 

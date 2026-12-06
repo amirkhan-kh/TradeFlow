@@ -1,6 +1,6 @@
 import { Boxes, FileText, HandCoins, Server, Truck, UserCheck } from "lucide-react";
 import type { Lang } from "@/shared/i18n/config";
-import { SpotlightCard, Stagger, StaggerItem } from "@/shared/ui/motion";
+import { SpotlightCard, Stagger, StaggerItem } from "@/features/landing/plain";
 import { siteT } from "./copy";
 import { Section } from "./Section";
 import { ZoomIn } from "./ZoomIn";

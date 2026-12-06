@@ -1,5 +1,5 @@
-import { AgentsView } from "@/features/agents/AgentsView";
+import { TeamHub } from "@/features/agents/TeamHub";
 
 export default function AgentsPage() {
-  return <AgentsView />;
+  return <TeamHub />;
 }

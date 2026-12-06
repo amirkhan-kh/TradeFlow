@@ -17,7 +17,8 @@ type CatalogType =
   | "client-channels"
   | "refusal-reasons"
   | "return-reasons"
-  | "photo-report-categories";
+  | "photo-report-categories"
+  | "units";
 
 const TABS: { value: CatalogType; label: MsgKey }[] = [
   { value: "product-categories", label: "Mahsulot kategoriyalari" },
@@ -25,6 +26,7 @@ const TABS: { value: CatalogType; label: MsgKey }[] = [
   { value: "refusal-reasons", label: "Rad sabablari" },
   { value: "return-reasons", label: "Qaytarish sabablari" },
   { value: "photo-report-categories", label: "Foto hisobot turlari" },
+  { value: "units", label: "O'lchov birliklari" },
 ];
 
 const KIND_LABEL: Record<string, MsgKey> = {
@@ -38,6 +40,7 @@ interface Row {
   name: string;
   active: boolean;
   kind?: string;
+  factor?: number;
 }
 
 export function CatalogsView() {
@@ -46,7 +49,7 @@ export function CatalogsView() {
 
   return (
     <div className="animate-rise">
-      <PageHeader title={t("Kataloglar")} description={t("Kategoriya, kanal, rad/qaytarish sabablari va foto turlari")} />
+      <PageHeader title={t("Kataloglar")} description={t("Kategoriya, kanal, o'lchov birligi, rad/qaytarish sabablari va foto turlari")} />
       <div className="mb-4">
         <Chips options={TABS.map((x) => ({ value: x.value, label: t(x.label) }))} value={tab} onChange={(v) => setTab(v as CatalogType)} />
       </div>
@@ -60,6 +63,7 @@ function CatalogPanel({ type }: { type: CatalogType }) {
   const list = usePaged<Row>(`/catalogs/${type}`);
   const [editing, setEditing] = useState<Partial<Row> | null>(null);
   const hasKind = type === "refusal-reasons";
+  const isUnit = type === "units";
 
   return (
     <>
@@ -78,11 +82,12 @@ function CatalogPanel({ type }: { type: CatalogType }) {
           <Empty title={t("Yozuv topilmadi")} />
         ) : (
           <>
-            <Table head={[t("Nomi"), ...(hasKind ? [t("Tur")] : []), t("Holat"), ""]}>
+            <Table head={[t("Nomi"), ...(hasKind ? [t("Tur")] : []), ...(isUnit ? [t("Nisbat")] : []), t("Holat"), ""]}>
               {list.data.items.map((row) => (
                 <tr key={row.id}>
                   <td className="font-semibold text-ink-900">{row.name}</td>
                   {hasKind && <td className="text-ink-600">{row.kind ? t(KIND_LABEL[row.kind] ?? "Buyurtma") : "—"}</td>}
+                  {isUnit && <td className="tabular-nums">{row.factor ?? 1}</td>}
                   <td>
                     <span className={`rounded-md px-2 py-0.5 text-xs font-bold ${row.active ? "bg-brand-100 text-brand-800" : "bg-ink-100 text-ink-500"}`}>
                       {row.active ? t("Faol") : t("Nofaol")}
@@ -106,6 +111,7 @@ function CatalogPanel({ type }: { type: CatalogType }) {
           <CatalogForm
             type={type}
             hasKind={hasKind}
+            isUnit={isUnit}
             initial={editing}
             onDone={() => {
               setEditing(null);
@@ -121,17 +127,21 @@ function CatalogPanel({ type }: { type: CatalogType }) {
 function CatalogForm({
   type,
   hasKind,
+  isUnit,
   initial,
   onDone,
 }: {
   type: CatalogType;
   hasKind: boolean;
+  isUnit: boolean;
   initial: Partial<Row>;
   onDone: () => void;
 }) {
   const t = useT();
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
+  const [name, setName] = useState(initial.name ?? "");
+  const donaLocked = name.trim() === "dona";
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -144,6 +154,7 @@ function CatalogForm({
           name: f.name,
           active: f.active === "on",
           ...(hasKind ? { kind: f.kind } : {}),
+          ...(isUnit ? { factor: donaLocked ? 1 : Number(f.factor) } : {}),
         },
       });
       onDone();
@@ -156,8 +167,13 @@ function CatalogForm({
   return (
     <form onSubmit={onSubmit} className="grid gap-4">
       <Field label={t("Nomi")}>
-        <Input name="name" required defaultValue={initial.name} />
+        <Input name="name" required value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
+      {isUnit && (
+        <Field label={t("Nisbat")}>
+          <Input name="factor" type="number" min={1} step={1} required defaultValue={donaLocked ? 1 : (initial.factor ?? 1)} disabled={donaLocked} />
+        </Field>
+      )}
       {hasKind && (
         <Field label={t("Tur")}>
           <Select name="kind" defaultValue={initial.kind ?? "order"}>

@@ -23,6 +23,32 @@ export type InsightAction =
       delivery_ids: number[];
       courier_id: number;
       warehouse_id: number | null;
+    }
+  | {
+      type: "plan_visit";
+      label: string;
+      client_id: number;
+      agent_id: number;
+    }
+  | {
+      type: "record_payment";
+      label: string;
+      client_id: number;
+      amount: number;
+      method: "cash";
+    }
+  | {
+      type: "transfer_stock";
+      label: string;
+      product_id: number;
+      from_warehouse_id: number;
+      to_warehouse_id: number;
+      quantity: number;
+    }
+  | {
+      type: "restock_failed";
+      label: string;
+      delivery_id: number;
     };
 
 export type LogisticsProposal = Extract<InsightAction, { type: "assign_courier" | "draft_trip" }> & { detail: string };
@@ -108,12 +134,15 @@ export async function run(lang: Lang) {
     repo.courierLoads(),
   ]);
 
-  const stock: Finding[] = cover
+  const coverPicked = cover
     .map((c) => ({ ...c, left: c.available / c.daily }))
     .filter((c) => c.left < 10)
     .sort((a, b) => a.left - b.left)
-    .slice(0, 5)
-    .map((c) => ({
+    .slice(0, 5);
+  const coverKeys = new Set(coverPicked.map((c) => `${c.product_id}-${c.warehouse_name}`));
+  const minPicked = mins.filter((m) => !coverKeys.has(`${m.product_id}-${m.warehouse_name}`)).slice(0, 5);
+  const spare = await repo.spareFor([...new Set([...coverPicked, ...minPicked].map((row) => row.product_id))]);
+  const stock: Finding[] = coverPicked.map((c) => ({
       key: `stock-cover-${c.product_id}-${c.warehouse_name}`,
       severity: (c.left < 4 ? "high" : "medium") as Severity,
       title: c.left < 1 ? t("{name} — zaxira 1 kunga ham yetmaydi", { name: c.name }) : t("{name} — {n} kunlik zaxira", { name: c.name, n: Math.floor(c.left) }),
@@ -124,7 +153,7 @@ export async function run(lang: Lang) {
         order: fmt(Math.max(0, c.daily * 21 - c.available)),
       }),
       href: "/dashboard/stock?low=true",
-      action: null,
+      action: transferAction(c, spare, Math.max(0, c.daily * 21 - c.available), t),
     }));
   for (const e of expiring.slice(0, 8)) {
     stock.push({
@@ -164,16 +193,14 @@ export async function run(lang: Lang) {
       action: null,
     });
   }
-  const coverKeys = new Set(stock.filter((f) => f.key.startsWith("stock-cover-")).map((f) => f.key.slice("stock-cover-".length)));
-  for (const m of mins.slice(0, 5)) {
-    if (coverKeys.has(`${m.product_id}-${m.warehouse_name}`)) continue;
+  for (const m of minPicked) {
     stock.push({
       key: `stock-min-${m.product_id}-${m.warehouse_name}`,
       severity: "medium",
       title: t("{name} ({warehouse}): min stock dan past", { name: m.name, warehouse: m.warehouse_name }),
       detail: t("Qoldiq {qty} dona, min stock {min}. To'ldirish kerak.", { qty: m.available, min: m.min_stock }),
       href: "/dashboard/stock?low=true",
-      action: null,
+      action: transferAction(m, spare, Math.max(0, Number(m.min_stock) - Number(m.available)), t),
     });
   }
 
@@ -188,7 +215,7 @@ export async function run(lang: Lang) {
       over: fmt(Math.max(0, Number(c.balance) - Number(c.credit_limit))),
     }),
     href: `/dashboard/clients?status=overlimit`,
-    action: null,
+    action: collectAction(c, t),
   }));
   const overIds = new Set(overlimit.map((c) => c.id));
   for (const d of staleDebt.slice(0, 8)) {
@@ -207,7 +234,7 @@ export async function run(lang: Lang) {
             region: d.region ?? "—",
           }),
       href: "/dashboard/clients?status=debt",
-      action: null,
+      action: collectAction(d, t),
     });
   }
   for (const d of topDebt.slice(0, 5)) {
@@ -222,7 +249,7 @@ export async function run(lang: Lang) {
         region: d.region ?? "—",
       }),
       href: "/dashboard/clients?status=debt",
-      action: null,
+      action: collectAction(d, t),
     });
   }
   finance.push({
@@ -331,7 +358,14 @@ export async function run(lang: Lang) {
             region: c.region || "—",
           }),
       href: "/dashboard/clients",
-      action: null,
+      action: c.agent_id
+        ? {
+            type: "plan_visit" as const,
+            label: t("Tashrif rejalashtirish"),
+            client_id: c.id,
+            agent_id: c.agent_id,
+          }
+        : null,
     })),
   ];
   const next = forecast(monthly.map((m) => m.revenue));
@@ -402,7 +436,10 @@ export async function run(lang: Lang) {
             courier: d.courier_name ?? "—",
           }),
       href: "/dashboard/deliveries?status=failed",
-      action: null,
+      action:
+        d.order_status === "shipped" && d.order_type === "sale"
+          ? { type: "restock_failed" as const, label: t("Omborga qaytarish"), delivery_id: d.id }
+          : null,
     });
   }
 
@@ -454,6 +491,59 @@ function buildLogisticsActions(
     });
   }
   return { draft, byDelivery };
+}
+
+function transferAction(
+  row: { product_id: number; warehouse_id: number },
+  spare: { product_id: number; warehouse_id: number; warehouse_name: string; available: number }[],
+  need: number,
+  t: (key: InsightKey, vars?: Record<string, string | number>) => string,
+): InsightAction | null {
+  const source = spare
+    .filter((item) => item.product_id === row.product_id && item.warehouse_id !== row.warehouse_id && Number(item.available) >= 1)
+    .sort((a, b) => Number(b.available) - Number(a.available))[0];
+  if (!source) return null;
+  const quantity = Math.min(Math.floor(need), Math.floor(Number(source.available)));
+  if (quantity < 1) return null;
+  return {
+    type: "transfer_stock",
+    label: t("{warehouse} dan ko'chirish", { warehouse: source.warehouse_name }),
+    product_id: row.product_id,
+    from_warehouse_id: source.warehouse_id,
+    to_warehouse_id: row.warehouse_id,
+    quantity,
+  };
+}
+
+function collectAction(
+  client: { id: number; balance: number | string },
+  t: (key: InsightKey, vars?: Record<string, string | number>) => string,
+): InsightAction | null {
+  const debt = Number(client.balance);
+  if (!(debt > 0)) return null;
+  return {
+    type: "record_payment",
+    label: t("To'lov yozish"),
+    client_id: client.id,
+    amount: debt,
+    method: "cash",
+  };
+}
+
+/** Dormant clients the assistant may offer. The chat does not write; the UI confirms. */
+export async function salesProposals(lang: Lang): Promise<(Extract<InsightAction, { type: "plan_visit" }> & { detail: string })[]> {
+  const t = (key: InsightKey, vars?: Record<string, string | number>) => phrase(INSIGHTS, lang, key, vars);
+  const rows = await repo.dormantClients({ limit: 5 });
+  return rows.flatMap((c) => {
+    if (c.agent_id == null) return [];
+    return [{
+      type: "plan_visit" as const,
+      label: t("Tashrif rejalashtirish"),
+      client_id: c.id,
+      agent_id: c.agent_id,
+      detail: t("{name} {n} kundan beri buyurtma bermadi", { name: c.name, n: days(c.last_order) }),
+    }];
+  });
 }
 
 /** Proposals the assistant shows. The chat does not write; the UI confirms via POST /insights/actions. */

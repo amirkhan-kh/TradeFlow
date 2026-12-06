@@ -1,9 +1,5 @@
-"use client";
-
-import { useScroll } from "motion/react";
 import Image from "next/image";
-import { useRef, type ReactNode } from "react";
-import { m } from "@/shared/ui/motion";
+import type { ReactNode } from "react";
 import { ZoomIn } from "./ZoomIn";
 
 /**
@@ -11,11 +7,8 @@ import { ZoomIn } from "./ZoomIn";
  * `flip` puts the panel on the right, so consecutive groups zig-zag down the page.
  */
 export function GroupBlock({ panel, image, flip = false, children }: { panel: ReactNode; image: string; flip?: boolean; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 70%", "end 60%"] });
-
   return (
-    <div ref={ref} className={`grid gap-6 lg:gap-12 ${flip ? "lg:grid-cols-[1fr_18rem]" : "lg:grid-cols-[18rem_1fr]"}`}>
+    <div className={`grid gap-6 lg:gap-12 ${flip ? "lg:grid-cols-[1fr_18rem]" : "lg:grid-cols-[18rem_1fr]"}`}>
       <ZoomIn from={0.9} y={40} className={`lg:sticky lg:top-28 lg:self-start ${flip ? "lg:order-2" : ""}`}>
         <div className="glass group relative overflow-hidden rounded-2xl p-5 lg:p-6">
           <div aria-hidden className="absolute -top-20 -right-20 size-56 bg-[radial-gradient(closest-side,rgb(156_195_220/0.55),transparent)]" />
@@ -34,7 +27,7 @@ export function GroupBlock({ panel, image, flip = false, children }: { panel: Re
           </div>
           <div className="relative">{panel}</div>
           <div aria-hidden className="relative mt-6 hidden h-1 overflow-hidden rounded-full bg-ink-200/60 lg:block">
-            <m.div className="h-full origin-left rounded-full bg-gradient-to-r from-[#32536b] via-[#4f86ab] to-brand-400" style={{ scaleX: scrollYProgress }} />
+            <div className="h-full w-full origin-left rounded-full bg-gradient-to-r from-[#32536b] via-[#4f86ab] to-brand-400" />
           </div>
         </div>
       </ZoomIn>

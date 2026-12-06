@@ -1,5 +1,5 @@
-import { PriceListsView } from "@/features/price-lists/PriceListsView";
+import { SettingsHub } from "@/features/settings/SettingsHub";
 
 export default function PriceListsPage() {
-  return <PriceListsView />;
+  return <SettingsHub tab="prices" />;
 }

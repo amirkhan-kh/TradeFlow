@@ -1,10 +1,8 @@
 "use client";
 
-import { useReducedMotion, useScroll, useTransform } from "motion/react";
 import { ArrowRight, Play, Sparkles } from "lucide-react";
-import { useRef } from "react";
 import { ButtonLink } from "@/shared/ui/Button";
-import { CountUp, m, Magnetic } from "@/shared/ui/motion";
+import { CountUp, Magnetic } from "@/features/landing/plain";
 import type { SiteKey } from "./copy";
 import { HeroScene } from "./HeroScene";
 import { useCopy } from "./SiteCopy";
@@ -26,19 +24,10 @@ const SHAFTS = [
 const rise = (delay: number) => ({ animationDelay: `${delay}s` });
 
 export function Hero() {
-  const ref = useRef<HTMLElement>(null);
-  const reduce = useReducedMotion();
   const t = useCopy();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const textY = useTransform(scrollYProgress, [0, 1], [0, 140]);
-  const textScale = useTransform(scrollYProgress, [0, 1], [1, 0.9]);
-  const fade = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
-  const sceneScale = useTransform(scrollYProgress, [0, 1], [1, 1.22]);
-  const sceneY = useTransform(scrollYProgress, [0, 1], [0, 60]);
-  const floorY = useTransform(scrollYProgress, [0, 1], [0, 120]);
 
   return (
-    <section ref={ref} className="relative isolate overflow-hidden pt-28 pb-20 lg:min-h-[100svh] lg:pb-28">
+    <section className="relative isolate overflow-hidden pt-28 pb-20 lg:min-h-[100svh] lg:pb-28">
       <div aria-hidden className="absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,black_70%,transparent)]">
         <div className="absolute -top-[10%] right-[-15%] size-[58rem] bg-[radial-gradient(closest-side,rgb(50_83_107/0.32),rgb(79_134_171/0.12)_55%,transparent)] md:animate-drift" />
         <div className="absolute top-[20%] right-[10%] size-[40rem] bg-[radial-gradient(closest-side,rgb(156_195_220/0.55),transparent)] md:animate-drift [animation-delay:-10s]" />
@@ -52,18 +41,15 @@ export function Hero() {
           />
         ))}
 
-        <m.div
-          style={reduce ? undefined : { y: floorY }}
-          className="absolute inset-x-0 bottom-0 h-[55%] [perspective:700px] [mask-image:linear-gradient(to_top,black_10%,transparent)]"
-        >
+        <div className="absolute inset-x-0 bottom-0 h-[55%] [perspective:700px] [mask-image:linear-gradient(to_top,black_10%,transparent)]">
           <div className="absolute inset-x-[-50%] bottom-[-10%] h-[220%] origin-bottom animate-[grid-flow_7s_linear_infinite] bg-[linear-gradient(rgb(50_83_107/0.12)_1px,transparent_1px),linear-gradient(90deg,rgb(50_83_107/0.12)_1px,transparent_1px)] bg-[size:64px_64px] [transform:rotateX(72deg)]" />
-        </m.div>
+        </div>
 
         <div className="noise absolute inset-0 opacity-[0.05] mix-blend-overlay" />
       </div>
 
       <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-10">
-        <m.div style={reduce ? undefined : { y: textY, scale: textScale, opacity: fade, transformOrigin: "0% 50%" }}>
+        <div>
           <a
             href="#agentlar"
             style={rise(0)}
@@ -117,13 +103,13 @@ export function Hero() {
               </div>
             ))}
           </dl>
-        </m.div>
+        </div>
 
-        <m.div style={reduce ? undefined : { scale: sceneScale, y: sceneY }}>
-          <div className="motion-safe:animate-pop motion-safe:[animation-duration:1.1s]">
-            <HeroScene progress={scrollYProgress} />
+        <div>
+          <div className="max-md:animate-none motion-safe:animate-pop motion-safe:[animation-duration:1.1s]">
+            <HeroScene />
           </div>
-        </m.div>
+        </div>
       </div>
 
       <a

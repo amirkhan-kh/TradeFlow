@@ -3,7 +3,7 @@ import { z } from "zod";
 import { allow } from "../../core/auth.js";
 import { HttpError, idParam, notFound, pageOf, parse } from "../../core/http.js";
 import { pool } from "../../core/db.js";
-import { activeProductCategoryName } from "../catalogs/repository.js";
+import { activeProductCategoryName, activeUnitName } from "../catalogs/repository.js";
 import { get as priceList, resolvePrices } from "../price-lists/repository.js";
 import * as repo from "./repository.js";
 
@@ -12,7 +12,7 @@ const schema = z.object({
   name: z.string().trim().min(2),
   category: z.string().trim().min(2).optional(),
   category_id: z.coerce.number().int().positive().nullish(),
-  unit: z.string().trim().default("dona"),
+  unit: z.string().trim().min(1).max(120).default("dona"),
   weight_kg: z.coerce.number().min(0).default(0),
   price: z.coerce.number().min(0),
   cost: z.coerce.number().min(0).default(0),
@@ -34,6 +34,14 @@ async function withCategory(input: z.infer<typeof schema>) {
   }
   if (category.length < 2) throw new HttpError(422, "Kategoriya majburiy");
   return { ...input, category, category_id };
+}
+
+async function withUnit(input: z.infer<typeof schema>, previousUnit?: string) {
+  const row = await withCategory(input);
+  if (row.unit !== previousUnit && !(await activeUnitName(row.unit))) {
+    throw new HttpError(422, "O'lchov birligi topilmadi yoki faol emas");
+  }
+  return row;
 }
 
 export const productsRouter = Router();
@@ -59,11 +67,14 @@ productsRouter.get("/categories", async (_req, res) => {
 });
 
 productsRouter.post("/", allow("manager"), async (req, res) => {
-  res.status(201).json(await repo.insert(await withCategory(parse(schema, req.body))));
+  res.status(201).json(await repo.insert(await withUnit(parse(schema, req.body))));
 });
 
 productsRouter.put("/:id", allow("manager"), async (req, res) => {
-  const item = await repo.update(idParam(req), await withCategory(parse(schema, req.body)));
+  const id = idParam(req);
+  const before = await repo.get(id);
+  if (!before) throw notFound("Tovar topilmadi");
+  const item = await repo.update(id, await withUnit(parse(schema, req.body), before.unit));
   if (!item) throw notFound("Tovar topilmadi");
   res.json(item);
 });

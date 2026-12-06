@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { Lang } from "@/shared/i18n/config";
-import { SpotlightCard } from "@/shared/ui/motion";
+import { SpotlightCard } from "@/features/landing/plain";
 import { siteT, type SiteKey } from "./copy";
 import { GroupBlock } from "./GroupBlock";
 import { Section } from "./Section";

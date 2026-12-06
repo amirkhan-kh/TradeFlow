@@ -15,7 +15,8 @@ const DATASETS = {
     label: "Buyurtma qatorlari",
     dated: "o.created_at",
     sql: `SELECT i.id, o.id AS order_id, o.number, o.status, o.created_at, p.sku, p.name AS product_name, p.category,
-            i.quantity, i.price, i.quantity * i.price AS amount, i.quantity * p.cost AS cost_amount
+            i.quantity, i.price, i.quantity * i.price AS amount,
+            i.quantity * p.cost / COALESCE((SELECT u.factor FROM units u WHERE u.name = p.unit), 1) AS cost_amount
           FROM order_items i JOIN orders o ON o.id = i.order_id JOIN products p ON p.id = i.product_id`,
   },
   clients: {

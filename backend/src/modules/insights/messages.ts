@@ -101,6 +101,10 @@ export const INSIGHTS = {
   "Oxirgi audit {n} kun oldin o'tkazilgan.": { ru: "Последний аудит был {n} дн. назад.", en: "The last audit was {n} days ago.", ky: "Акыркы аудит {n} күн мурун өткөрүлгөн." },
   "Bu omborda hali audit o'tkazilmagan.": { ru: "На этом складе ещё не было аудита.", en: "This warehouse has never been audited.", ky: "Бул кампада али аудит өткөрүлө элек." },
   "Auditni boshlash": { ru: "Начать аудит", en: "Start audit", ky: "Аудитти баштоо" },
+  "Tashrif rejalashtirish": { ru: "Запланировать визит", en: "Plan a visit", ky: "Ташрифти пландоо" },
+  "To'lov yozish": { ru: "Записать оплату", en: "Record a payment", ky: "Төлөм жазуу" },
+  "{warehouse} dan ko'chirish": { ru: "Переместить из {warehouse}", en: "Transfer from {warehouse}", ky: "{warehouse} дан которуу" },
+  "Omborga qaytarish": { ru: "Вернуть на склад", en: "Return to warehouse", ky: "Кампага кайтаруу" },
   "{number} ({warehouse}): audit {n} kundan beri ochiq": {
     ru: "{number} ({warehouse}): аудит открыт уже {n} дн.",
     en: "{number} ({warehouse}): audit open for {n} days",

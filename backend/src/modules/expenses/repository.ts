@@ -72,7 +72,7 @@ export async function pnl(from: string, to: string) {
       [from, to],
     ),
     pool.query<{ amount: number }>(
-      `SELECT COALESCE(ROUND(SUM((CASE WHEN i.line_kind = 'return' THEN -i.quantity ELSE i.quantity END) * p.cost)::numeric, 2), 0) AS amount
+      `SELECT COALESCE(ROUND(SUM((CASE WHEN i.line_kind = 'return' THEN -i.quantity ELSE i.quantity END) * p.cost / COALESCE((SELECT u.factor FROM units u WHERE u.name = p.unit), 1))::numeric, 2), 0) AS amount
        FROM orders o
        JOIN order_items i ON i.order_id = o.id
        JOIN products p ON p.id = i.product_id

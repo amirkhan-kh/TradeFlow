@@ -1,5 +1,5 @@
-import { CatalogsView } from "@/features/catalogs/CatalogsView";
+import { SettingsHub } from "@/features/settings/SettingsHub";
 
 export default function CatalogsPage() {
-  return <CatalogsView />;
+  return <SettingsHub tab="catalogs" />;
 }

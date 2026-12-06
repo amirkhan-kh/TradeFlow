@@ -37,6 +37,8 @@ export const shell = {
   Kompaniya: { ru: "Компания", en: "Company", ky: "Компания" },
   Hududlar: { ru: "Территории", en: "Territories", ky: "Аймактар" },
   Kataloglar: { ru: "Каталоги", en: "Catalogs", ky: "Каталогдор" },
+  Bonuslar: { ru: "Бонусы", en: "Bonuses", ky: "Бонустар" },
+  Hamkorlar: { ru: "Партнёры", en: "Partners", ky: "Өнөктөштөр" },
   "Faoliyat jurnali": { ru: "Журнал действий", en: "Activity log", ky: "Аракеттер журналы" },
   Integratsiyalar: { ru: "Интеграции", en: "Integrations", ky: "Интеграциялар" },
   "Menyuni yopish": { ru: "Закрыть меню", en: "Close menu", ky: "Менюну жабуу" },

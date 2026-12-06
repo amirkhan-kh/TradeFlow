@@ -168,7 +168,7 @@ test.describe("DSH / INS / AGT / INT / ACT · read screens on the big dataset", 
     await expect(chat.getByRole("heading", { name: /TradeFlow agent suhbat/i })).toBeVisible();
     await chat.locator("#assistant-input").fill("Qaysi omborlarda audit kerak?");
     await chat.getByRole("button", { name: "Yuborish" }).click();
-    await expect(chat.locator("li").or(chat.getByRole("alert"))).toBeVisible({ timeout: 90_000 });
+    await expect(chat.locator("li").or(chat.getByRole("alert")).first()).toBeVisible({ timeout: 90_000 });
   });
 
   test("[AGT-01][S1] sales team lists agents with plan % and couriers", async ({ page }) => {

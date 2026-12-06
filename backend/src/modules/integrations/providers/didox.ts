@@ -96,8 +96,19 @@ export const didox: Provider = {
     const buyer = await pool.query<{ inn: string | null; name: string; address: string | null }>(`SELECT inn, name, address FROM clients WHERE id = $1`, [client.id]);
     const inn = buyer.rows[0]?.inn;
     if (!inn) throw new Error(`${client.name}: mijoz INN kiritilmagan — mijoz kartochkasini to'ldiring`);
-    const { rows: lines } = await pool.query<{ name: string; sku: string; ikpu: string | null; package_code: string | null; unit: string; vat_rate: number; quantity: number; price: number }>(
-      `SELECT p.name, p.sku, p.ikpu, p.package_code, p.unit, p.vat_rate, i.quantity, i.price
+    const { rows: lines } = await pool.query<{
+      name: string;
+      sku: string;
+      ikpu: string | null;
+      package_code: string | null;
+      unit: string;
+      vat_rate: number;
+      quantity: number;
+      price: number;
+      entered_qty: number | null;
+      unit_name: string | null;
+    }>(
+      `SELECT p.name, p.sku, p.ikpu, p.package_code, p.unit, p.vat_rate, i.quantity, i.price, i.entered_qty, i.unit_name
        FROM order_items i JOIN products p ON p.id = i.product_id WHERE i.order_id = $1 ORDER BY i.id`,
       [order.id],
     );
@@ -105,9 +116,10 @@ export const didox: Provider = {
     if (missing.length) throw new Error(`IKPU yoki o'ram kodi yo'q: ${missing.join(", ")} — tovar kartochkasini to'ldiring`);
 
     const hasVat = config.vat_payer !== "no";
-    const discount = 1 - order.discount_pct / 100;
+    const discount = 1 - (Number(order.discount_pct) + Number(order.bonus_discount_pct ?? 0)) / 100;
     const products = lines.map((l, i) => {
-      const gross = round2(l.quantity * l.price * discount);
+      const count = Number(l.entered_qty ?? l.quantity);
+      const gross = round2(Number(l.quantity) * Number(l.price) * discount);
       const rate = hasVat ? Number(l.vat_rate) : 0;
       const deliverySum = round2(gross / (1 + rate / 100));
       return {
@@ -115,9 +127,9 @@ export const didox: Provider = {
         Name: l.name,
         CatalogCode: l.ikpu,
         PackageCode: l.package_code,
-        PackageName: l.unit,
-        Count: l.quantity,
-        Summa: round2(deliverySum / l.quantity),
+        PackageName: l.unit_name ?? l.unit,
+        Count: count,
+        Summa: count ? round2(deliverySum / count) : 0,
         DeliverySum: deliverySum,
         VatRate: rate,
         VatSum: round2(gross - deliverySum),

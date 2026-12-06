@@ -1,9 +1,8 @@
 "use client";
 
-import { AnimatePresence } from "motion/react";
 import { Plus } from "lucide-react";
 import { useState } from "react";
-import { EASE, m, Stagger, StaggerItem } from "@/shared/ui/motion";
+import { EASE, m, Stagger, StaggerItem } from "@/features/landing/plain";
 import type { SiteKey } from "./copy";
 import { Section } from "./Section";
 import { useCopy } from "./SiteCopy";
@@ -44,19 +43,7 @@ export function Faq() {
                       <Plus className="size-4" />
                     </m.span>
                   </button>
-                  <AnimatePresence initial={false}>
-                    {isOpen && (
-                      <m.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0, transition: { duration: 0.2 } }}
-                        transition={{ duration: 0.35, ease: EASE }}
-                        className="overflow-hidden"
-                      >
-                        <p className="px-6 pb-5 text-sm leading-relaxed text-ink-600">{t(a)}</p>
-                      </m.div>
-                    )}
-                  </AnimatePresence>
+                  {isOpen && <p className="px-6 pb-5 text-sm leading-relaxed text-ink-600">{t(a)}</p>}
                 </div>
               </ZoomIn>
             </StaggerItem>

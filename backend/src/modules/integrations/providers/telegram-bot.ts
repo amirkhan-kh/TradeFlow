@@ -184,7 +184,7 @@ async function finish(db: Db, link: TelegramLinkRow) {
   if (!userId) return "Buyurtmani yozadigan xodim topilmadi.";
 
   try {
-    const order = await create(
+    const { order } = await create(
       {
         client_id: link.client_id,
         warehouse_id: link.warehouse_id,

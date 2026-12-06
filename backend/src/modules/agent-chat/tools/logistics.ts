@@ -1,4 +1,7 @@
+import { HttpError } from "../../../core/http.js";
 import * as insights from "../../insights/repository.js";
+import * as tripsRepo from "../../trips/repository.js";
+import * as trips from "../../trips/service.js";
 import type { AgentTool } from "./types.js";
 
 const logisticsParams = {
@@ -29,6 +32,15 @@ function logisticsFilter(args: Record<string, unknown>) {
   const n = Number(args.limit);
   const limit = Number.isFinite(n) ? Math.min(Math.max(Math.trunc(n), 1), 30) : 15;
   return { courier: kuryer || null, status: status || null, limit };
+}
+
+async function openTripIds(limit: number) {
+  const [drafts, moving] = await Promise.all([
+    tripsRepo.list({ page: 1, limit, status: "draft" }),
+    tripsRepo.list({ page: 1, limit, status: "on_route" }),
+  ]);
+  const ids = [...drafts.items, ...moving.items].map((row) => Number((row as { id: number }).id));
+  return [...new Set(ids)].slice(0, limit);
 }
 
 export const logisticsTools: AgentTool[] = [
@@ -104,6 +116,40 @@ export const logisticsTools: AgentTool[] = [
         kutilmoqda: Number(c.pending),
         "yo'lda": Number(c.on_route),
       }));
+    },
+  },
+  {
+    name: "preview_trip_route",
+    description:
+      "Reys marshrutini hisoblaydi (km va yangi tartib). Tartibni YOZMAYDI. Use for: optimizatsiya, marshrut, qisqa yo'l, reys tartibi. Optional: reys_id. Bo'sh = ochiq reyslarning dastlabki 3 tasi.",
+    parameters: {
+      type: "object" as const,
+      properties: {
+        reys_id: { type: "integer", description: "Reys id. Bo'sh = ochiq reyslar." },
+      },
+      additionalProperties: false,
+    },
+    execute: async (args) => {
+      const raw = Number(args.reys_id);
+      const ids = Number.isInteger(raw) && raw > 0 ? [raw] : await openTripIds(3);
+      if (!ids.length) return [];
+      const out = [];
+      for (const tripId of ids) {
+        try {
+          const plan = await trips.optimize(tripId);
+          out.push({
+            reys_id: tripId,
+            sabab: plan.reason,
+            "oldingi km": plan.distance_before_km,
+            "keyingi km": plan.distance_after_km,
+            "tejalgan km": plan.saved_km,
+            tartib: plan.after.map((stop) => `${stop.position}. ${stop.client_name}`).join(" → "),
+          });
+        } catch (err) {
+          out.push({ reys_id: tripId, xato: err instanceof HttpError ? err.message : "Hisoblab bo'lmadi" });
+        }
+      }
+      return out;
     },
   },
 ];

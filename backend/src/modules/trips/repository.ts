@@ -131,6 +131,11 @@ export async function lockStop(db: Db, tripId: number, stopId: number) {
   return rows[0] ?? null;
 }
 
+export async function findStopByClientRequest(clientRequestId: string, db: Db | typeof pool = pool) {
+  const { rows } = await db.query(`SELECT * FROM trip_stops WHERE client_request_id=$1`, [clientRequestId]);
+  return rows[0] ?? null;
+}
+
 export async function insertStops(db: Db, tripId: number, deliveryIds: number[], startPosition: number) {
   const inserted = [];
   let pos = startPosition;
@@ -186,10 +191,18 @@ export async function reorder(db: Db, tripId: number, stopIds: number[]) {
   }
 }
 
-export async function setStopStatus(db: Db, stopId: number, status: StopStatus, note?: string | null) {
+export async function setStopStatus(
+  db: Db,
+  stopId: number,
+  status: StopStatus,
+  note?: string | null,
+  clientRequestId?: string | null,
+) {
   const { rows } = await db.query(
-    `UPDATE trip_stops SET status=$2, note=COALESCE($3, note) WHERE id=$1 RETURNING *`,
-    [stopId, status, note ?? null],
+    `UPDATE trip_stops SET status=$2, note=COALESCE($3, note),
+       client_request_id = COALESCE($4, client_request_id)
+     WHERE id=$1 RETURNING *`,
+    [stopId, status, note ?? null, clientRequestId ?? null],
   );
   return rows[0];
 }

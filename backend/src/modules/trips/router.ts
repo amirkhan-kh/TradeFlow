@@ -33,6 +33,7 @@ const completeSchema = z.object({
   result: z.enum(["done", "failed"]),
   note: z.string().trim().max(500).nullish(),
   restock: z.boolean().optional(),
+  client_request_id: z.string().trim().min(8).max(64).nullish(),
 });
 
 function intQuery(raw: unknown, label: string) {

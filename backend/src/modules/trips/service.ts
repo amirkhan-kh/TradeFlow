@@ -282,31 +282,61 @@ export async function optimize(tripId: number) {
 export async function completeStop(
   tripId: number,
   stopId: number,
-  input: { result: "done" | "failed"; note?: string | null; restock?: boolean },
+  input: { result: "done" | "failed"; note?: string | null; restock?: boolean; client_request_id?: string | null },
   userId: number,
 ) {
-  return tx(async (db) => {
-    const trip = await repo.lock(db, tripId);
-    if (!trip) throw notFound("Reys topilmadi");
-    if (trip.status !== "on_route") throw conflict("Reys yo'lda emas");
-    const stop = await repo.lockStop(db, tripId, stopId);
-    if (!stop) throw notFound("Stop topilmadi");
-    if (stop.status !== "pending") throw conflict("Stop allaqachon yopilgan");
-
-    const delivery = await repo.getDelivery(db, stop.delivery_id);
-    if (!delivery) throw notFound(`Yetkazish #${stop.delivery_id} topilmadi`);
-
-    if (input.result === "done") {
-      await applyStatus(db, delivery.order_id, { status: "delivered" }, userId);
-      await repo.setStopStatus(db, stopId, "done", input.note);
-    } else {
-      if (input.restock) await applyStatus(db, delivery.order_id, { status: "returned" }, userId);
-      await deliveries.update(delivery.id, { status: "failed", note: input.note ?? undefined }, db);
-      await repo.setStopStatus(db, stopId, "failed", input.note);
+  const requestId = input.client_request_id?.trim() || null;
+  if (requestId) {
+    const existing = await repo.findStopByClientRequest(requestId);
+    if (existing) {
+      const trip = await detail(pool, existing.trip_id);
+      if (!trip) throw notFound("Reys topilmadi");
+      return trip;
     }
+  }
 
-    const pending = await repo.countPendingStops(db, tripId);
-    if (pending === 0) await repo.setStatus(db, tripId, "done");
-    return detail(db, tripId);
-  });
+  try {
+    return await tx(async (db) => {
+      if (requestId) {
+        const existing = await repo.findStopByClientRequest(requestId, db);
+        if (existing) {
+          const trip = await detail(db, existing.trip_id);
+          if (!trip) throw notFound("Reys topilmadi");
+          return trip;
+        }
+      }
+      const trip = await repo.lock(db, tripId);
+      if (!trip) throw notFound("Reys topilmadi");
+      if (trip.status !== "on_route") throw conflict("Reys yo'lda emas");
+      const stop = await repo.lockStop(db, tripId, stopId);
+      if (!stop) throw notFound("Stop topilmadi");
+      if (stop.status !== "pending") throw conflict("Stop allaqachon yopilgan");
+
+      const delivery = await repo.getDelivery(db, stop.delivery_id);
+      if (!delivery) throw notFound(`Yetkazish #${stop.delivery_id} topilmadi`);
+
+      if (input.result === "done") {
+        await applyStatus(db, delivery.order_id, { status: "delivered" }, userId);
+        await repo.setStopStatus(db, stopId, "done", input.note, requestId);
+      } else {
+        if (input.restock) await applyStatus(db, delivery.order_id, { status: "returned" }, userId);
+        await deliveries.update(delivery.id, { status: "failed", note: input.note ?? undefined }, db);
+        await repo.setStopStatus(db, stopId, "failed", input.note, requestId);
+      }
+
+      const pending = await repo.countPendingStops(db, tripId);
+      if (pending === 0) await repo.setStatus(db, tripId, "done");
+      return detail(db, tripId);
+    });
+  } catch (err) {
+    const pg = err as { code?: string; constraint?: string };
+    if (requestId && pg.code === "23505" && pg.constraint?.includes("client_request")) {
+      const existing = await repo.findStopByClientRequest(requestId);
+      if (existing) {
+        const trip = await detail(pool, existing.trip_id);
+        if (trip) return trip;
+      }
+    }
+    throw err;
+  }
 }

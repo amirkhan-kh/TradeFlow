@@ -1,10 +1,10 @@
 import { Router } from "express";
 import { z } from "zod";
 import { allow } from "../../core/auth.js";
-import { pool, tx } from "../../core/db.js";
+import { pool } from "../../core/db.js";
 import { pageOf, parse } from "../../core/http.js";
 import { paymentLinks } from "../integrations/providers/checkout.js";
-import { record } from "./service.js";
+import { create } from "./service.js";
 
 const schema = z.object({
   client_id: z.coerce.number().int().positive(),
@@ -12,6 +12,7 @@ const schema = z.object({
   amount: z.coerce.number().positive(),
   method: z.enum(["cash", "card", "transfer"]),
   note: z.string().trim().max(500).optional(),
+  client_request_id: z.string().trim().min(8).max(64).nullish(),
 });
 
 export const paymentsRouter = Router();
@@ -53,5 +54,6 @@ paymentsRouter.get("/links", allow("manager", "agent", "courier"), async (req, r
 
 paymentsRouter.post("/", allow("manager", "agent", "courier"), async (req, res) => {
   const input = parse(schema, req.body);
-  res.status(201).json(await tx((db) => record(db, input, req.user!.id)));
+  const { payment, replay } = await create(input, req.user!.id);
+  res.status(replay ? 200 : 201).json(payment);
 });

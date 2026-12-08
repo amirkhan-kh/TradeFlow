@@ -35,6 +35,11 @@ export async function get(id: number) {
   return rows[0];
 }
 
+export async function findByClientRequest(clientRequestId: string, db: Db = pool) {
+  const { rows } = await db.query(`SELECT * FROM deliveries WHERE client_request_id=$1`, [clientRequestId]);
+  return rows[0] ?? null;
+}
+
 export async function lock(db: Db, id: number) {
   const { rows } = await db.query(`SELECT * FROM deliveries WHERE id=$1 FOR UPDATE`, [id]);
   return rows[0] ?? null;
@@ -42,15 +47,31 @@ export async function lock(db: Db, id: number) {
 
 export async function update(
   id: number,
-  d: { courier_id?: number | null; vehicle?: string; status?: string; note?: string; scheduled_at?: string },
+  d: {
+    courier_id?: number | null;
+    vehicle?: string;
+    status?: string;
+    note?: string;
+    scheduled_at?: string;
+    client_request_id?: string | null;
+  },
   db: Db = pool,
 ) {
   const { rows } = await db.query(
     `UPDATE deliveries SET
        courier_id = COALESCE($2, courier_id), vehicle = COALESCE($3, vehicle),
-       status = COALESCE($4, status), note = COALESCE($5, note), scheduled_at = COALESCE($6::date, scheduled_at)
+       status = COALESCE($4, status), note = COALESCE($5, note), scheduled_at = COALESCE($6::date, scheduled_at),
+       client_request_id = COALESCE($7, client_request_id)
      WHERE id=$1 RETURNING *`,
-    [id, d.courier_id ?? null, d.vehicle ?? null, d.status ?? null, d.note ?? null, d.scheduled_at ?? null],
+    [
+      id,
+      d.courier_id ?? null,
+      d.vehicle ?? null,
+      d.status ?? null,
+      d.note ?? null,
+      d.scheduled_at ?? null,
+      d.client_request_id ?? null,
+    ],
   );
   return rows[0];
 }
